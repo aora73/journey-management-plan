@@ -84,13 +84,21 @@
       align-items: center;
       margin-bottom: 0.5rem;
     }
-    .totals {
+    .totals-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 100;
       background: #f0f5e8;
-      border: 1px solid var(--moss);
-      border-radius: 6px;
-      padding: 0.8rem;
-      margin: 0.6rem 0;
+      border-bottom: 2px solid var(--moss);
+      padding: 0.5rem 1rem;
+      margin: -1rem -1rem 1rem -1rem;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
+    .totals-sticky strong { color: var(--slate); }
     @media (max-width: 600px) {
       .grid, .rego-row { grid-template-columns: 1fr; }
     }
@@ -98,6 +106,10 @@
 </head>
 <body>
   <div class="container">
+    <div class="totals-sticky">
+      <div><strong>Distance:</strong> <span id="totalDistance">0</span> km</div>
+      <div><strong>Time:</strong> <span id="totalTime">0 h 0 min</span></div>
+    </div>
     <header>
       <h1>Australian Offroad Academy</h1>
       <h2 style="border:none; padding:0; margin:0.2rem 0;">Light Vehicle Journey Management Plan</h2>
@@ -168,15 +180,9 @@
       </div>
 
       <h2>Journey Legs</h2>
-      <p class="note" style="margin-top:0;">Add each leg. Enter or confirm the distance and driving time for that leg (use maps or your knowledge). Totals update automatically.</p>
+      <p class="note" style="margin-top:0;">Add each leg. Enter or confirm the distance and driving time for that leg (use maps or your knowledge). Totals update automatically in the bar at the top.</p>
       <div id="legs"></div>
       <button type="button" id="addLeg" class="secondary">Add another leg</button>
-
-      <div class="totals">
-        <strong>Running totals</strong><br>
-        Total distance: <span id="totalDistance">0</span> km<br>
-        Total driving time (from original start): <span id="totalTime">0 h 0 min</span>
-      </div>
 
       <h2>4. Fatigue Management Controls</h2>
       <div class="grid">
@@ -273,7 +279,6 @@
       legCount++;
     }
 
-    // Start with one leg
     document.addEventListener('DOMContentLoaded', () => {
       addLeg();
       loadDriverDetails();
@@ -395,7 +400,6 @@
       }
       saveCurrentVehicle();
 
-      // Collect legs
       const legs = [];
       document.querySelectorAll('.leg').forEach((leg, i) => {
         legs.push({
