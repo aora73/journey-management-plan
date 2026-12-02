@@ -56,7 +56,15 @@
       margin: 1rem 0.5rem 0 0;
     }
     button:hover { background: #2a3026; }
+    button.secondary { background: #555; }
     .note { font-size: 0.85rem; color: #555; margin-top: 1rem; }
+    .remember-box {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 0.8rem;
+      margin: 0.6rem 0 1rem;
+    }
     @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -69,6 +77,14 @@
 
     <form id="jmpForm">
       <h2>1. Traveller / Driver Details</h2>
+      <div class="remember-box">
+        <label style="font-weight: normal; display: flex; align-items: center; gap: 0.4rem;">
+          <input type="checkbox" id="rememberDriver"> Remember driver details on this device
+        </label>
+        <div style="margin-top: 0.5rem;">
+          <button type="button" id="clearSaved" class="secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; margin: 0;">Clear saved driver details</button>
+        </div>
+      </div>
       <div class="grid">
         <div><label>Driver name</label><input name="driverName" required></div>
         <div><label>Mobile number</label><input name="driverMobile" required></div>
@@ -142,12 +158,54 @@
     <p class="note">
       PDF is generated in your browser. Download it, then upload to your Google Drive folder<br>
       <strong>Journey Management</strong> (folder already created).<br>
-      Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a>
+      Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a><br>
+      Driver details are stored only in this browser (localStorage) when the remember option is ticked.
     </p>
   </div>
 
   <script>
     const { jsPDF } = window.jspdf;
+    const STORAGE_KEY = 'aora_jmp_driver_details';
+
+    const driverFields = ['driverName', 'driverMobile', 'licence', 'licenceExpiry'];
+
+    function saveDriverDetails() {
+      const form = document.getElementById('jmpForm');
+      const data = {};
+      driverFields.forEach(field => {
+        data[field] = form[field]?.value || '';
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadDriverDetails() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      try {
+        const data = JSON.parse(saved);
+        const form = document.getElementById('jmpForm');
+        driverFields.forEach(field => {
+          if (form[field] && data[field]) {
+            form[field].value = data[field];
+          }
+        });
+        document.getElementById('rememberDriver').checked = true;
+      } catch (e) {
+        console.error('Failed to load saved driver details');
+      }
+    }
+
+    function clearSavedDriverDetails() {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('rememberDriver').checked = false;
+      const form = document.getElementById('jmpForm');
+      driverFields.forEach(field => {
+        if (form[field]) form[field].value = '';
+      });
+    }
+
+    // Load on page start
+    document.addEventListener('DOMContentLoaded', loadDriverDetails);
 
     document.getElementById('generate').addEventListener('click', () => {
       const form = document.getElementById('jmpForm');
@@ -155,15 +213,14 @@
       const fit = form.fit.checked ? 'Yes' : 'No';
       const noAlcohol = form.noAlcohol.checked ? 'Yes' : 'No';
 
+      // Save driver details if checkbox is ticked
+      if (document.getElementById('rememberDriver').checked) {
+        saveDriverDetails();
+      }
+
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
       let y = 15;
 
-      const addTitle = (text, size = 16) => {
-        doc.setFontSize(size);
-        doc.setFont('helvetica', 'bold');
-        doc.text(text, 15, y);
-        y += size * 0.5;
-      };
       const addSection = (text) => {
         y += 4;
         doc.setFontSize(12);
@@ -254,6 +311,8 @@
     document.getElementById('clear').addEventListener('click', () => {
       document.getElementById('jmpForm').reset();
     });
+
+    document.getElementById('clearSaved').addEventListener('click', clearSavedDriverDetails);
   </script>
 </body>
 </html>
