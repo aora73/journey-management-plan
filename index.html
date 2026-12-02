@@ -124,7 +124,7 @@
       <div class="grid">
         <div><label>Make / Model / Year</label><input name="vehicle"></div>
         <div><label>Colour</label><input name="colour"></div>
-        <div><label>Odometer</label><input name="odo"></div>
+        <div><label>Odometer (enter each trip)</label><input name="odo" placeholder="Current reading"></div>
         <div>
           <label>4WD capable?</label>
           <select name="is4wd"><option>Yes</option><option>No</option></select>
@@ -178,7 +178,7 @@
       PDF is generated in your browser. Download it, then upload to your Google Drive folder<br>
       <strong>Journey Management</strong>.<br>
       Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a><br>
-      Driver and vehicle details are stored only in this browser (localStorage).
+      Driver and vehicle details are stored only in this browser (localStorage). Odometer is never saved.
     </p>
   </div>
 
@@ -188,7 +188,8 @@
     const VEHICLE_KEY = 'aora_jmp_vehicles';
 
     const driverFields = ['driverName', 'driverMobile', 'licence', 'licenceExpiry'];
-    const vehicleFields = ['vehicle', 'colour', 'odo', 'is4wd', 'equipment'];
+    // Odometer is intentionally excluded so it must be entered each trip
+    const vehicleFields = ['vehicle', 'colour', 'is4wd', 'equipment'];
 
     function getVehicles() {
       try {
@@ -226,6 +227,8 @@
           form[field].value = data[field];
         }
       });
+      // Always clear odometer so it must be entered fresh
+      form.odo.value = '';
     }
 
     function saveCurrentVehicle() {
@@ -312,7 +315,7 @@
         saveDriverDetails();
       }
 
-      // Always save current vehicle against its rego
+      // Always save current vehicle against its rego (odometer excluded)
       saveCurrentVehicle();
 
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
