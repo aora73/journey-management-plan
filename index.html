@@ -71,6 +71,26 @@
       gap: 0.6rem;
       margin-bottom: 0.6rem;
     }
+    .leg {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+    .leg-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+    .totals {
+      background: #f0f5e8;
+      border: 1px solid var(--moss);
+      border-radius: 6px;
+      padding: 0.8rem;
+      margin: 0.6rem 0;
+    }
     @media (max-width: 600px) {
       .grid, .rego-row { grid-template-columns: 1fr; }
     }
@@ -135,13 +155,9 @@
       <h2>3. Trip Details</h2>
       <div class="grid">
         <div class="full"><label>Purpose of journey</label><input name="purpose"></div>
-        <div><label>Departure location</label><input name="from"></div>
-        <div><label>Destination</label><input name="to"></div>
         <div><label>Planned departure date & time</label><input name="depart" type="datetime-local"></div>
         <div><label>Planned arrival date & time</label><input name="arrive" type="datetime-local"></div>
-        <div><label>Total distance (km)</label><input name="distance" type="number"></div>
-        <div><label>Estimated driving time</label><input name="driveTime"></div>
-        <div class="full"><label>Primary route</label><textarea name="route"></textarea></div>
+        <div class="full"><label>Primary route notes</label><textarea name="route"></textarea></div>
         <div class="full"><label>Alternative route(s)</label><textarea name="altRoute"></textarea></div>
         <div><label>Road type</label>
           <select name="roadType"><option>Sealed</option><option>Unsealed</option><option>Mix</option><option>Beach / Tracks</option></select>
@@ -149,6 +165,17 @@
         <div><label>Night driving?</label>
           <select name="night"><option>No</option><option>Yes</option></select>
         </div>
+      </div>
+
+      <h2>Journey Legs</h2>
+      <p class="note" style="margin-top:0;">Add each leg. Enter or confirm the distance and driving time for that leg (use maps or your knowledge). Totals update automatically.</p>
+      <div id="legs"></div>
+      <button type="button" id="addLeg" class="secondary">Add another leg</button>
+
+      <div class="totals">
+        <strong>Running totals</strong><br>
+        Total distance: <span id="totalDistance">0</span> km<br>
+        Total driving time (from original start): <span id="totalTime">0 h 0 min</span>
       </div>
 
       <h2>4. Fatigue Management Controls</h2>
@@ -188,8 +215,72 @@
     const VEHICLE_KEY = 'aora_jmp_vehicles';
 
     const driverFields = ['driverName', 'driverMobile', 'licence', 'licenceExpiry'];
-    // Odometer is intentionally excluded so it must be entered each trip
     const vehicleFields = ['vehicle', 'colour', 'is4wd', 'equipment'];
+
+    let legCount = 0;
+
+    function createLeg(index) {
+      const div = document.createElement('div');
+      div.className = 'leg';
+      div.dataset.index = index;
+      div.innerHTML = `
+        <div class="leg-header">
+          <strong>Leg ${index + 1}</strong>
+          <button type="button" class="secondary remove-leg" style="padding:0.3rem 0.6rem; font-size:0.8rem; margin:0;">Remove</button>
+        </div>
+        <div class="grid">
+          <div><label>Starting point</label><input class="leg-start" placeholder="Town or location"></div>
+          <div><label>End point</label><input class="leg-end" placeholder="Town or location"></div>
+          <div><label>Distance (km)</label><input class="leg-distance" type="number" step="0.1" min="0" placeholder="Confirm or enter"></div>
+          <div><label>Driving time (hours)</label><input class="leg-time" type="number" step="0.1" min="0" placeholder="e.g. 2.5"></div>
+        </div>
+      `;
+      div.querySelector('.remove-leg').addEventListener('click', () => {
+        div.remove();
+        updateTotals();
+        renumberLegs();
+      });
+      div.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', updateTotals);
+      });
+      return div;
+    }
+
+    function renumberLegs() {
+      document.querySelectorAll('.leg').forEach((leg, i) => {
+        leg.querySelector('strong').textContent = `Leg ${i + 1}`;
+      });
+    }
+
+    function updateTotals() {
+      let totalKm = 0;
+      let totalHours = 0;
+      document.querySelectorAll('.leg').forEach(leg => {
+        const km = parseFloat(leg.querySelector('.leg-distance').value) || 0;
+        const hrs = parseFloat(leg.querySelector('.leg-time').value) || 0;
+        totalKm += km;
+        totalHours += hrs;
+      });
+      document.getElementById('totalDistance').textContent = totalKm.toFixed(1);
+      const h = Math.floor(totalHours);
+      const m = Math.round((totalHours - h) * 60);
+      document.getElementById('totalTime').textContent = `${h} h ${m} min`;
+    }
+
+    function addLeg() {
+      const container = document.getElementById('legs');
+      container.appendChild(createLeg(legCount));
+      legCount++;
+    }
+
+    // Start with one leg
+    document.addEventListener('DOMContentLoaded', () => {
+      addLeg();
+      loadDriverDetails();
+      populateRegoDropdown();
+    });
+
+    document.getElementById('addLeg').addEventListener('click', addLeg);
 
     function getVehicles() {
       try {
@@ -227,7 +318,6 @@
           form[field].value = data[field];
         }
       });
-      // Always clear odometer so it must be entered fresh
       form.odo.value = '';
     }
 
@@ -266,9 +356,7 @@
           }
         });
         document.getElementById('rememberDriver').checked = true;
-      } catch (e) {
-        console.error('Failed to load saved driver details');
-      }
+      } catch (e) {}
     }
 
     function clearSavedDriverDetails() {
@@ -280,13 +368,6 @@
       });
     }
 
-    // Load on page start
-    document.addEventListener('DOMContentLoaded', () => {
-      loadDriverDetails();
-      populateRegoDropdown();
-    });
-
-    // When a saved rego is selected
     document.getElementById('regoSelect').addEventListener('change', (e) => {
       const rego = e.target.value;
       if (rego) {
@@ -295,7 +376,6 @@
       }
     });
 
-    // When rego is typed, try to load matching vehicle if it exists
     document.getElementById('regoInput').addEventListener('blur', () => {
       const rego = document.getElementById('regoInput').value.trim().toUpperCase();
       if (rego) {
@@ -310,13 +390,25 @@
       const fit = form.fit.checked ? 'Yes' : 'No';
       const noAlcohol = form.noAlcohol.checked ? 'Yes' : 'No';
 
-      // Save driver details if checkbox is ticked
       if (document.getElementById('rememberDriver').checked) {
         saveDriverDetails();
       }
-
-      // Always save current vehicle against its rego (odometer excluded)
       saveCurrentVehicle();
+
+      // Collect legs
+      const legs = [];
+      document.querySelectorAll('.leg').forEach((leg, i) => {
+        legs.push({
+          num: i + 1,
+          start: leg.querySelector('.leg-start').value || '',
+          end: leg.querySelector('.leg-end').value || '',
+          distance: leg.querySelector('.leg-distance').value || '',
+          time: leg.querySelector('.leg-time').value || ''
+        });
+      });
+
+      const totalDist = document.getElementById('totalDistance').textContent;
+      const totalTime = document.getElementById('totalTime').textContent;
 
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
       let y = 15;
@@ -344,7 +436,6 @@
         if (y > 270) { doc.addPage(); y = 15; }
       };
 
-      // Header
       doc.setFillColor(18, 22, 14);
       doc.rect(0, 0, 210, 22, 'F');
       doc.setTextColor(243, 234, 215);
@@ -377,16 +468,20 @@
 
       addSection('3. Trip Details');
       addField('Purpose', data.purpose);
-      addField('From', data.from);
-      addField('To', data.to);
       addField('Departure', data.depart);
       addField('Arrival', data.arrive);
-      addField('Distance (km)', data.distance);
-      addField('Driving time', data.driveTime);
-      addField('Primary route', data.route);
+      addField('Primary route notes', data.route);
       addField('Alternative route', data.altRoute);
       addField('Road type', data.roadType);
       addField('Night driving', data.night);
+
+      addSection('Journey Legs');
+      legs.forEach(leg => {
+        const desc = `${leg.start || '?'} → ${leg.end || '?'}`;
+        addField(`Leg ${leg.num}`, `${desc}  |  ${leg.distance || '0'} km  |  ${leg.time || '0'} h`);
+      });
+      addField('Total distance', totalDist + ' km');
+      addField('Total driving time', totalTime);
 
       addSection('4. Fatigue Management');
       addField('Planned rest breaks', data.breaks);
@@ -411,6 +506,10 @@
     document.getElementById('clear').addEventListener('click', () => {
       document.getElementById('jmpForm').reset();
       document.getElementById('regoSelect').value = '';
+      document.getElementById('legs').innerHTML = '';
+      legCount = 0;
+      addLeg();
+      updateTotals();
     });
 
     document.getElementById('clearSaved').addEventListener('click', clearSavedDriverDetails);
