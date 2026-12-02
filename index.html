@@ -180,7 +180,7 @@
       </div>
 
       <h2>Journey Legs</h2>
-      <p class="note" style="margin-top:0;">Add each leg. Enter or confirm the distance and driving time for that leg (use maps or your knowledge). Totals update automatically in the bar at the top.</p>
+      <p class="note" style="margin-top:0;">Add each leg. Enter start and end, then click Calculate for road distance and estimated time (or enter manually). You can edit the values. Totals update live.</p>
       <div id="legs"></div>
       <button type="button" id="addLeg" class="secondary">Add another leg</button>
 
@@ -211,7 +211,8 @@
       PDF is generated in your browser. Download it, then upload to your Google Drive folder<br>
       <strong>Journey Management</strong>.<br>
       Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a><br>
-      All fields are optional. Driver and vehicle details are stored only in this browser (localStorage). Odometer is never saved.
+      All fields are optional. Driver and vehicle details are stored only in this browser (localStorage). Odometer is never saved.<br>
+      Road distances use OpenStreetMap routing (approximate; always confirm for remote or off-road legs).
     </p>
   </div>
 
@@ -225,6 +226,52 @@
 
     let legCount = 0;
 
+    async function geocode(place) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place + ', Australia')}&limit=1`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'AORA-JMP/1.0' } });
+      const data = await res.json();
+      if (!data || !data[0]) throw new Error('Place not found: ' + place);
+      return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), name: data[0].display_name };
+    }
+
+    async function getRoadRoute(start, end) {
+      const url = `https://router.project-osrm.org/route/v1/driving/${start.lon},${start.lat};${end.lon},${end.lat}?overview=false`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.code !== 'Ok' || !data.routes || !data.routes[0]) throw new Error('No route found');
+      const route = data.routes[0];
+      const km = route.distance / 1000;
+      const hours = route.duration / 3600;
+      return { km: Math.round(km * 10) / 10, hours: Math.round(hours * 10) / 10 };
+    }
+
+    async function calculateLeg(legEl) {
+      const startInput = legEl.querySelector('.leg-start');
+      const endInput = legEl.querySelector('.leg-end');
+      const distInput = legEl.querySelector('.leg-distance');
+      const timeInput = legEl.querySelector('.leg-time');
+      const status = legEl.querySelector('.calc-status');
+      const startName = startInput.value.trim();
+      const endName = endInput.value.trim();
+      if (!startName || !endName) {
+        status.textContent = 'Enter both places';
+        return;
+      }
+      status.textContent = 'Calculating…';
+      try {
+        const start = await geocode(startName);
+        const end = await geocode(endName);
+        const route = await getRoadRoute(start, end);
+        distInput.value = route.km;
+        timeInput.value = route.hours;
+        status.textContent = 'Road route calculated';
+        updateTotals();
+      } catch (err) {
+        status.textContent = 'Could not calculate — enter manually';
+        console.error(err);
+      }
+    }
+
     function createLeg(index) {
       const div = document.createElement('div');
       div.className = 'leg';
@@ -237,7 +284,11 @@
         <div class="grid">
           <div><label>Starting point</label><input class="leg-start" placeholder="Town or location"></div>
           <div><label>End point</label><input class="leg-end" placeholder="Town or location"></div>
-          <div><label>Distance (km)</label><input class="leg-distance" type="number" step="0.1" min="0" placeholder="Confirm or enter"></div>
+          <div style="grid-column: 1 / -1;">
+            <button type="button" class="calc-leg secondary" style="padding:0.4rem 0.8rem; font-size:0.85rem; margin:0.2rem 0;">Calculate road distance & time</button>
+            <span class="calc-status" style="font-size:0.8rem; color:#555; margin-left:0.5rem;"></span>
+          </div>
+          <div><label>Distance (km) — road</label><input class="leg-distance" type="number" step="0.1" min="0" placeholder="Confirm or enter"></div>
           <div><label>Driving time (hours)</label><input class="leg-time" type="number" step="0.1" min="0" placeholder="e.g. 2.5"></div>
         </div>
       `;
@@ -249,6 +300,7 @@
       div.querySelectorAll('input').forEach(inp => {
         inp.addEventListener('input', updateTotals);
       });
+      div.querySelector('.calc-leg').addEventListener('click', () => calculateLeg(div));
       return div;
     }
 
