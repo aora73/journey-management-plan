@@ -65,7 +65,15 @@
       padding: 0.8rem;
       margin: 0.6rem 0 1rem;
     }
-    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    .rego-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-bottom: 0.6rem;
+    }
+    @media (max-width: 600px) {
+      .grid, .rego-row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -101,12 +109,23 @@
       </div>
 
       <h2>2. Vehicle Details</h2>
+      <div class="rego-row">
+        <div>
+          <label>Previously used registration</label>
+          <select id="regoSelect">
+            <option value="">— Select saved rego —</option>
+          </select>
+        </div>
+        <div>
+          <label>Registration number</label>
+          <input name="rego" id="regoInput" placeholder="Enter or select above">
+        </div>
+      </div>
       <div class="grid">
         <div><label>Make / Model / Year</label><input name="vehicle"></div>
-        <div><label>Registration</label><input name="rego"></div>
         <div><label>Colour</label><input name="colour"></div>
         <div><label>Odometer</label><input name="odo"></div>
-        <div class="full">
+        <div>
           <label>4WD capable?</label>
           <select name="is4wd"><option>Yes</option><option>No</option></select>
         </div>
@@ -157,17 +176,71 @@
 
     <p class="note">
       PDF is generated in your browser. Download it, then upload to your Google Drive folder<br>
-      <strong>Journey Management</strong> (folder already created).<br>
+      <strong>Journey Management</strong>.<br>
       Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a><br>
-      Driver details are stored only in this browser (localStorage) when the remember option is ticked.
+      Driver and vehicle details are stored only in this browser (localStorage).
     </p>
   </div>
 
   <script>
     const { jsPDF } = window.jspdf;
-    const STORAGE_KEY = 'aora_jmp_driver_details';
+    const DRIVER_KEY = 'aora_jmp_driver_details';
+    const VEHICLE_KEY = 'aora_jmp_vehicles';
 
     const driverFields = ['driverName', 'driverMobile', 'licence', 'licenceExpiry'];
+    const vehicleFields = ['vehicle', 'colour', 'odo', 'is4wd', 'equipment'];
+
+    function getVehicles() {
+      try {
+        return JSON.parse(localStorage.getItem(VEHICLE_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveVehicles(vehicles) {
+      localStorage.setItem(VEHICLE_KEY, JSON.stringify(vehicles));
+    }
+
+    function populateRegoDropdown() {
+      const select = document.getElementById('regoSelect');
+      const vehicles = getVehicles();
+      const regos = Object.keys(vehicles).sort();
+      select.innerHTML = '<option value="">— Select saved rego —</option>';
+      regos.forEach(rego => {
+        const opt = document.createElement('option');
+        opt.value = rego;
+        opt.textContent = rego + (vehicles[rego].vehicle ? ` – ${vehicles[rego].vehicle}` : '');
+        select.appendChild(opt);
+      });
+    }
+
+    function loadVehicleByRego(rego) {
+      if (!rego) return;
+      const vehicles = getVehicles();
+      const data = vehicles[rego.toUpperCase()];
+      if (!data) return;
+      const form = document.getElementById('jmpForm');
+      vehicleFields.forEach(field => {
+        if (form[field] && data[field] !== undefined) {
+          form[field].value = data[field];
+        }
+      });
+    }
+
+    function saveCurrentVehicle() {
+      const form = document.getElementById('jmpForm');
+      const rego = (form.rego.value || '').trim().toUpperCase();
+      if (!rego) return;
+      const vehicles = getVehicles();
+      const data = {};
+      vehicleFields.forEach(field => {
+        data[field] = form[field]?.value || '';
+      });
+      vehicles[rego] = data;
+      saveVehicles(vehicles);
+      populateRegoDropdown();
+    }
 
     function saveDriverDetails() {
       const form = document.getElementById('jmpForm');
@@ -175,11 +248,11 @@
       driverFields.forEach(field => {
         data[field] = form[field]?.value || '';
       });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(DRIVER_KEY, JSON.stringify(data));
     }
 
     function loadDriverDetails() {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(DRIVER_KEY);
       if (!saved) return;
       try {
         const data = JSON.parse(saved);
@@ -196,7 +269,7 @@
     }
 
     function clearSavedDriverDetails() {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(DRIVER_KEY);
       document.getElementById('rememberDriver').checked = false;
       const form = document.getElementById('jmpForm');
       driverFields.forEach(field => {
@@ -205,7 +278,28 @@
     }
 
     // Load on page start
-    document.addEventListener('DOMContentLoaded', loadDriverDetails);
+    document.addEventListener('DOMContentLoaded', () => {
+      loadDriverDetails();
+      populateRegoDropdown();
+    });
+
+    // When a saved rego is selected
+    document.getElementById('regoSelect').addEventListener('change', (e) => {
+      const rego = e.target.value;
+      if (rego) {
+        document.getElementById('regoInput').value = rego;
+        loadVehicleByRego(rego);
+      }
+    });
+
+    // When rego is typed, try to load matching vehicle if it exists
+    document.getElementById('regoInput').addEventListener('blur', () => {
+      const rego = document.getElementById('regoInput').value.trim().toUpperCase();
+      if (rego) {
+        loadVehicleByRego(rego);
+        document.getElementById('regoSelect').value = rego;
+      }
+    });
 
     document.getElementById('generate').addEventListener('click', () => {
       const form = document.getElementById('jmpForm');
@@ -217,6 +311,9 @@
       if (document.getElementById('rememberDriver').checked) {
         saveDriverDetails();
       }
+
+      // Always save current vehicle against its rego
+      saveCurrentVehicle();
 
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
       let y = 15;
@@ -268,8 +365,8 @@
       addField('No alcohol/drugs', noAlcohol);
 
       addSection('2. Vehicle Details');
-      addField('Vehicle', data.vehicle);
       addField('Registration', data.rego);
+      addField('Make / Model / Year', data.vehicle);
       addField('Colour', data.colour);
       addField('Odometer', data.odo);
       addField('4WD capable', data.is4wd);
@@ -310,6 +407,7 @@
 
     document.getElementById('clear').addEventListener('click', () => {
       document.getElementById('jmpForm').reset();
+      document.getElementById('regoSelect').value = '';
     });
 
     document.getElementById('clearSaved').addEventListener('click', clearSavedDriverDetails);
