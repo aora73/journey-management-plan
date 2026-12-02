@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AORA | Light Vehicle Journey Management Plan</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --ink: #12160e;
+      --gold: #e6c15a;
+      --moss: #8eae62;
+      --parchment: #f3ead7;
+      --slate: #2c3330;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--parchment);
+      color: var(--ink);
+      margin: 0;
+      padding: 1rem;
+      line-height: 1.4;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 3px solid var(--gold);
+    }
+    h1 { margin: 0.2rem 0; font-size: 1.6rem; }
+    h2 { font-size: 1.15rem; margin: 1.4rem 0 0.6rem; color: var(--slate); border-left: 4px solid var(--moss); padding-left: 0.5rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.15rem; }
+    input, textarea, select {
+      width: 100%;
+      padding: 0.45rem 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.95rem;
+      background: white;
+    }
+    textarea { min-height: 60px; resize: vertical; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.4rem 0; }
+    .checkbox-group label { font-weight: normal; display: flex; align-items: center; gap: 0.3rem; }
+    button {
+      background: var(--ink);
+      color: var(--parchment);
+      border: none;
+      padding: 0.75rem 1.4rem;
+      font-size: 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 1rem 0.5rem 0 0;
+    }
+    button:hover { background: #2a3026; }
+    .note { font-size: 0.85rem; color: #555; margin-top: 1rem; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Australian Offroad Academy</h1>
+      <h2 style="border:none; padding:0; margin:0.2rem 0;">Light Vehicle Journey Management Plan</h2>
+    </header>
+
+    <form id="jmpForm">
+      <h2>1. Traveller / Driver Details</h2>
+      <div class="grid">
+        <div><label>Driver name</label><input name="driverName" required></div>
+        <div><label>Mobile number</label><input name="driverMobile" required></div>
+        <div><label>Licence number & class</label><input name="licence"></div>
+        <div><label>Licence expiry</label><input name="licenceExpiry" type="date"></div>
+        <div class="full"><label>Passenger(s) names & mobiles</label><textarea name="passengers"></textarea></div>
+        <div class="full">
+          <label>Fitness for work</label>
+          <div class="checkbox-group">
+            <label><input type="checkbox" name="fit" checked> Fit and rested (≥7 hrs sleep)</label>
+            <label><input type="checkbox" name="noAlcohol" checked> No alcohol/drugs impairing driving</label>
+          </div>
+        </div>
+      </div>
+
+      <h2>2. Vehicle Details</h2>
+      <div class="grid">
+        <div><label>Make / Model / Year</label><input name="vehicle"></div>
+        <div><label>Registration</label><input name="rego"></div>
+        <div><label>Colour</label><input name="colour"></div>
+        <div><label>Odometer</label><input name="odo"></div>
+        <div class="full">
+          <label>4WD capable?</label>
+          <select name="is4wd"><option>Yes</option><option>No</option></select>
+        </div>
+        <div class="full"><label>Recovery / emergency equipment carried</label><textarea name="equipment" placeholder="First aid, EPIRB/PLB, sat phone, UHF, water, recovery gear, etc."></textarea></div>
+      </div>
+
+      <h2>3. Trip Details</h2>
+      <div class="grid">
+        <div class="full"><label>Purpose of journey</label><input name="purpose"></div>
+        <div><label>Departure location</label><input name="from"></div>
+        <div><label>Destination</label><input name="to"></div>
+        <div><label>Planned departure date & time</label><input name="depart" type="datetime-local"></div>
+        <div><label>Planned arrival date & time</label><input name="arrive" type="datetime-local"></div>
+        <div><label>Total distance (km)</label><input name="distance" type="number"></div>
+        <div><label>Estimated driving time</label><input name="driveTime"></div>
+        <div class="full"><label>Primary route</label><textarea name="route"></textarea></div>
+        <div class="full"><label>Alternative route(s)</label><textarea name="altRoute"></textarea></div>
+        <div><label>Road type</label>
+          <select name="roadType"><option>Sealed</option><option>Unsealed</option><option>Mix</option><option>Beach / Tracks</option></select>
+        </div>
+        <div><label>Night driving?</label>
+          <select name="night"><option>No</option><option>Yes</option></select>
+        </div>
+      </div>
+
+      <h2>4. Fatigue Management Controls</h2>
+      <div class="grid">
+        <div class="full"><label>Planned rest breaks (location / time / duration)</label><textarea name="breaks" placeholder="e.g. Rest Area 1 – 10:30 – 20 min"></textarea></div>
+        <div class="full"><label>Overnight stop(s)</label><input name="overnight"></div>
+        <div><label>Shared driving planned?</label>
+          <select name="shared"><option>No</option><option>Yes</option></select>
+        </div>
+      </div>
+
+      <h2>5. Communication & Emergency</h2>
+      <div class="grid">
+        <div><label>Primary monitor name</label><input name="monitorName"></div>
+        <div><label>Primary monitor mobile</label><input name="monitorMobile"></div>
+        <div><label>Backup contact name</label><input name="backupName"></div>
+        <div><label>Backup contact mobile</label><input name="backupMobile"></div>
+        <div class="full"><label>Check-in schedule</label><textarea name="checkins" placeholder="Departure, midway, arrival, etc."></textarea></div>
+        <div class="full"><label>Emergency / sat phone / EPIRB details</label><textarea name="emergency"></textarea></div>
+      </div>
+
+      <button type="button" id="generate">Generate & Download PDF</button>
+      <button type="button" id="clear">Clear Form</button>
+    </form>
+
+    <p class="note">
+      PDF is generated in your browser. Download it, then upload to your Google Drive folder<br>
+      <strong>Journey Management</strong> (folder already created).<br>
+      Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a>
+    </p>
+  </div>
+
+  <script>
+    const { jsPDF } = window.jspdf;
+
+    document.getElementById('generate').addEventListener('click', () => {
+      const form = document.getElementById('jmpForm');
+      const data = Object.fromEntries(new FormData(form));
+      const fit = form.fit.checked ? 'Yes' : 'No';
+      const noAlcohol = form.noAlcohol.checked ? 'Yes' : 'No';
+
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      let y = 15;
+
+      const addTitle = (text, size = 16) => {
+        doc.setFontSize(size);
+        doc.setFont('helvetica', 'bold');
+        doc.text(text, 15, y);
+        y += size * 0.5;
+      };
+      const addSection = (text) => {
+        y += 4;
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(44, 51, 48);
+        doc.text(text, 15, y);
+        doc.setDrawColor(142, 174, 98);
+        doc.line(15, y + 1, 195, y + 1);
+        y += 7;
+        doc.setTextColor(0, 0, 0);
+      };
+      const addField = (label, value) => {
+        if (!value) value = '—';
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.text(label + ':', 15, y);
+        doc.setFont('helvetica', 'normal');
+        const lines = doc.splitTextToSize(String(value), 120);
+        doc.text(lines, 55, y);
+        y += Math.max(5, lines.length * 4.2);
+        if (y > 270) { doc.addPage(); y = 15; }
+      };
+
+      // Header
+      doc.setFillColor(18, 22, 14);
+      doc.rect(0, 0, 210, 22, 'F');
+      doc.setTextColor(243, 234, 215);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('AUSTRALIAN OFFROAD ACADEMY', 15, 10);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Light Vehicle Journey Management Plan', 15, 16);
+      doc.setTextColor(0, 0, 0);
+      y = 30;
+
+      addField('Date generated', new Date().toLocaleString('en-AU'));
+      addSection('1. Traveller / Driver Details');
+      addField('Driver name', data.driverName);
+      addField('Mobile', data.driverMobile);
+      addField('Licence', data.licence);
+      addField('Licence expiry', data.licenceExpiry);
+      addField('Passengers', data.passengers);
+      addField('Fit and rested', fit);
+      addField('No alcohol/drugs', noAlcohol);
+
+      addSection('2. Vehicle Details');
+      addField('Vehicle', data.vehicle);
+      addField('Registration', data.rego);
+      addField('Colour', data.colour);
+      addField('Odometer', data.odo);
+      addField('4WD capable', data.is4wd);
+      addField('Equipment', data.equipment);
+
+      addSection('3. Trip Details');
+      addField('Purpose', data.purpose);
+      addField('From', data.from);
+      addField('To', data.to);
+      addField('Departure', data.depart);
+      addField('Arrival', data.arrive);
+      addField('Distance (km)', data.distance);
+      addField('Driving time', data.driveTime);
+      addField('Primary route', data.route);
+      addField('Alternative route', data.altRoute);
+      addField('Road type', data.roadType);
+      addField('Night driving', data.night);
+
+      addSection('4. Fatigue Management');
+      addField('Planned rest breaks', data.breaks);
+      addField('Overnight stop(s)', data.overnight);
+      addField('Shared driving', data.shared);
+
+      addSection('5. Communication & Emergency');
+      addField('Primary monitor', data.monitorName + (data.monitorMobile ? ' – ' + data.monitorMobile : ''));
+      addField('Backup contact', data.backupName + (data.backupMobile ? ' – ' + data.backupMobile : ''));
+      addField('Check-in schedule', data.checkins);
+      addField('Emergency details', data.emergency);
+
+      y += 8;
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'italic');
+      doc.text('This Journey Management Plan supports fatigue and remote/isolated work risk management under Australian WHS principles.', 15, y);
+
+      const filename = `JMP_${(data.driverName || 'Driver').replace(/\s+/g, '_')}_${new Date().toISOString().slice(0,10)}.pdf`;
+      doc.save(filename);
+    });
+
+    document.getElementById('clear').addEventListener('click', () => {
+      document.getElementById('jmpForm').reset();
+    });
+  </script>
+</body>
+</html>
