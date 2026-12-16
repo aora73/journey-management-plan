@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AORA | Light Vehicle Journey Management Plan</title>
+  <link rel="icon" href="policy/favicon.svg" type="image/svg+xml">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
@@ -14,6 +15,7 @@
       --slate: #2c3330;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--parchment);
@@ -42,6 +44,7 @@
       font-size: 0.95rem;
       background: white;
     }
+    input[type="checkbox"] { width: auto; padding: 0; }
     textarea { min-height: 60px; resize: vertical; }
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.4rem 0; }
     .checkbox-group label { font-weight: normal; display: flex; align-items: center; gap: 0.3rem; }
@@ -82,8 +85,57 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.5rem;
       margin-bottom: 0.5rem;
     }
+    .leg-title { display: flex; gap: 0.55rem; align-items: baseline; flex-wrap: wrap; }
+    .leg-when { font-size: 0.8rem; color: #555; font-weight: 600; }
+    .leg button { margin: 0; }
+    .leg .remove-leg, .tool-row button {
+      padding: 0.3rem 0.55rem;
+      font-size: 0.78rem;
+    }
+    .leg .calc-leg { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+    .calc-status { font-size: 0.8rem; color: #555; margin-left: 0.5rem; }
+    .leg-end-at { background: #f7f4ec; color: var(--ink); }
+    .mode-note, .gap-note { font-size: 0.8rem; color: #333; margin: 0.35rem 0 0; }
+    .gap-note.has-break { color: var(--slate); }
+    .gap-note.overlap { color: #6b4e00; }
+    .leg-split {
+      font-size: 0.8rem;
+      background: #fff6df;
+      border-left: 3px solid var(--gold);
+      padding: 0.35rem 0.5rem;
+      margin: 0.45rem 0 0;
+    }
+    .tool-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
+    .tool-row button { margin: 0; }
+    .summary-box {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 0.8rem;
+      margin: 0.4rem 0 1rem;
+    }
+    .summary-box ul { margin: 0.35rem 0 0; padding-left: 1.15rem; }
+    .table-wrap { overflow-x: auto; margin: 0.4rem 0 0.6rem; }
+    table.summary {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      font-size: 0.85rem;
+      min-width: 680px;
+    }
+    table.summary th, table.summary td {
+      border: 1px solid #e0e0e0;
+      padding: 0.4rem 0.45rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.summary th { background: #f0f5e8; color: var(--slate); font-size: 0.78rem; }
+    table.summary td.num, table.summary th.num { text-align: right; white-space: nowrap; }
+    table.summary tr.over-guide td { background: #fff6df; }
+    table.summary tr.total-row td { font-weight: 700; background: #f7f4ec; }
     .totals-sticky {
       position: sticky;
       top: 0;
@@ -94,18 +146,47 @@
       margin: -1rem -1rem 1rem -1rem;
       font-size: 0.9rem;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 0.35rem 1rem;
       box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
     .totals-sticky strong { color: var(--slate); }
-    .signature-wrap {
+    .hint { font-weight: 400; color: #555; font-size: 0.75rem; }
+    .signature-wrap, .tracking-box {
       background: white;
       border: 1px solid #ddd;
       border-radius: 6px;
       padding: 0.8rem;
       margin: 0.6rem 0 1rem;
     }
+    .tracking-box p { margin: 0.35rem 0; }
+    .tracking-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+    .tracking-actions button, .copy-row button, .share-row button { margin: 0; padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+    .share-row, .copy-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.35rem 0; }
+    .share-row input { flex: 1; background: #f7f4ec; }
+    .copy-row code, .copy-row span.label {
+      font-size: 0.8rem;
+    }
+    .copy-row code {
+      flex: 1;
+      word-break: break-all;
+      background: #f7f4ec;
+      padding: 0.35rem 0.45rem;
+      border-radius: 4px;
+    }
+    .copy-row .label { width: 8.2rem; font-weight: 600; flex: none; }
+    .tracking-status { margin: 0.7rem 0 0; font-size: 0.9rem; }
+    .tracking-error {
+      color: #6b4e00;
+      background: #fff6df;
+      border-left: 3px solid var(--gold);
+      padding: 0.4rem 0.5rem;
+      margin-top: 0.6rem;
+    }
+    details.traccar { margin-top: 0.8rem; }
+    details.traccar summary { cursor: pointer; font-weight: 600; }
     #signatureCanvas {
       border: 1px solid #ccc;
       border-radius: 4px;
@@ -124,10 +205,10 @@
 <body>
   <div class="container">
     <div class="totals-sticky">
-      <div><strong>Distance:</strong> <span id="totalDistance">0</span> km</div>
-      <div><strong>Driving:</strong> <span id="totalTime">0 h 0 min</span></div>
-      <div><strong>Total travel time:</strong> <span id="totalTravelTime">—</span></div>
-      <div><strong>Driving % of total:</strong> <span id="drivingPercent">—</span></div>
+      <div><strong>Distance:</strong> <span id="totalDistance">0.0</span> km</div>
+      <div><strong>Driving:</strong> <span id="totalTime">0 min</span> <span class="hint">legs only</span></div>
+      <div><strong>Breaks:</strong> <span id="totalBreak">0 min</span></div>
+      <div><strong>Elapsed:</strong> <span id="totalElapsed">—</span></div>
     </div>
     <header>
       <p style="margin:0 0 0.4rem;"><a href="policy/">Journey management policy</a></p>
@@ -200,11 +281,45 @@
       </div>
 
       <h2>Journey Legs</h2>
-      <p class="note" style="margin-top:0;">Add each leg. Enter start and end, then click Calculate for road distance and estimated time (or enter manually). You can edit the values. Totals update live.</p>
+      <p class="note" style="margin-top:0;">Add each leg, including later days of the same journey. Leg 1 takes its start from the planned departure until you edit it. Each later leg is preset to the previous leg's end, and you can add a break or set your own time. Enter the places, then calculate road distance and time, or type them in. Driving time is time at the wheel only.</p>
       <div id="legs"></div>
       <button type="button" id="addLeg" class="secondary">Add another leg</button>
 
+      <h2>Trip totals</h2>
+      <div class="summary-box" id="tripSummary">
+        <p style="margin:0;">Driving time is the sum of each leg. A gap between one leg ending and the next starting is a break, and it is not driving time. Elapsed time runs from the start of Drive 1 to the end of the last leg, so it includes those breaks.</p>
+        <ul>
+          <li>Distance: <strong id="summaryDistance">0.0 km</strong></li>
+          <li>Driving time: <strong id="summaryDriving">0 min</strong></li>
+          <li>Breaks between legs: <strong id="summaryBreaks">0 min</strong></li>
+          <li>Elapsed journey: <strong id="summaryElapsed">—</strong></li>
+          <li>Driving share of elapsed time: <strong id="drivingPercent">—</strong></li>
+          <li>Planned window (departure to planned arrival): <strong id="plannedWindow">—</strong></li>
+        </ul>
+      </div>
+
+      <h2>24-hour periods from Drive 1</h2>
+      <p class="note" id="periodIntro" style="margin-top:0;">Periods are organised from the start of Drive 1 (Leg 1), in blocks of 24 hours. They do not reset at midnight. Driving time in a period is time at the wheel only. A leg that crosses a boundary is split by driving time, and its kilometres are split in the same proportion. Breaks are split the same way. The Academy light-vehicle guide is no more than 10 hours of driving in any one of these periods.</p>
+      <p class="note" id="anchorNote" style="margin-top:0.2rem;"></p>
+      <div class="table-wrap">
+        <table class="summary" id="periodTable">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Window</th>
+              <th class="num">Driving</th>
+              <th class="num">Distance</th>
+              <th class="num">Breaks</th>
+              <th>10 h guide</th>
+            </tr>
+          </thead>
+          <tbody id="periodBody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="unscheduledNote" style="margin-top:0;"></p>
+
       <h2>4. Fatigue Management Controls</h2>
+      <p class="note" style="margin-top:0;">Calculated breaks between legs are in the schedule above. Use the notes below for where you will stop.</p>
       <div class="grid">
         <div class="full"><label>Planned rest breaks (location / time / duration)</label><textarea name="breaks" placeholder="e.g. Rest Area 1 – 10:30 – 20 min"></textarea></div>
         <div class="full"><label>Overnight stop(s)</label><input name="overnight"></div>
@@ -221,6 +336,47 @@
         <div><label>Backup contact mobile</label><input name="backupMobile"></div>
         <div class="full"><label>Check-in schedule</label><textarea name="checkins" placeholder="Departure, midway, arrival, etc."></textarea></div>
         <div class="full"><label>Emergency / sat phone / EPIRB details</label><textarea name="emergency"></textarea></div>
+      </div>
+
+      <h2>Vehicle Tracking (Optional)</h2>
+      <p class="note" style="margin-top:0;">Share a live position with AORA staff, and optionally with someone who has a private link. Tracking is sent every 15 minutes while this page is open. The journey plan still works if tracking is switched off or the service cannot be reached.</p>
+      <div class="tracking-box" id="trackingPanel">
+        <p id="trackingNotice" class="note" style="margin-top:0;" hidden></p>
+        <div>
+          <button type="button" id="retryStaff" class="secondary">Refresh staff list</button>
+        </div>
+        <p style="margin-top:0.7rem;"><strong>Who can see this tracking</strong></p>
+        <div id="staffList" class="checkbox-group"></div>
+        <p id="staffEmpty" class="note" style="margin-top:0.2rem;" hidden></p>
+        <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem; margin-top:0.6rem;">
+          <input type="checkbox" id="shareLinkToggle">
+          <span>Generate a private share link</span>
+        </label>
+        <p class="note" style="margin-top:0.2rem;">For family or an emergency contact. Anyone with the link can open the live map and the 15-minute track log. No login is required.</p>
+        <p id="viewerPending" class="note" style="margin-top:0.2rem;" hidden>These viewer changes are not live until you update who can see this.</p>
+        <div id="shareControls" hidden>
+          <div class="share-row">
+            <input id="shareUrlField" type="text" readonly aria-label="Private share link">
+            <button type="button" id="copyShare" class="secondary">Copy link</button>
+            <button type="button" id="rotateShare" class="secondary">Rotate link</button>
+            <button type="button" id="disableShare" class="secondary">Disable link</button>
+          </div>
+        </div>
+        <div class="tracking-actions">
+          <button type="button" id="startTracking">Start tracking</button>
+          <button type="button" id="stopTracking" class="secondary" hidden>Stop tracking</button>
+          <button type="button" id="updateViewers" class="secondary" hidden>Update who can see this</button>
+          <button type="button" id="sendPositionNow" class="secondary" hidden>Send position now</button>
+        </div>
+        <p id="trackingStatus" class="tracking-status">Tracking is off.</p>
+        <p id="trackingError" class="tracking-error" hidden></p>
+        <details id="traccarBox" class="traccar" hidden>
+          <summary>iPhone background tracking with Traccar Client</summary>
+          <p class="note">Install Traccar Client, then enter these details. The phone can keep sending a position every 15 minutes with the screen locked.</p>
+          <div class="copy-row"><span class="label">Server URL</span><code id="traccarUrl"></code><button type="button" class="secondary" id="copyTraccarUrl">Copy</button></div>
+          <div class="copy-row"><span class="label">Device identifier</span><code id="traccarDevice"></code><button type="button" class="secondary" id="copyTraccarDevice">Copy</button></div>
+          <div class="copy-row"><span class="label">Frequency</span><code id="traccarFrequency">900 seconds (15 minutes)</code><button type="button" class="secondary" id="copyTraccarFrequency">Copy</button></div>
+        </details>
       </div>
 
       <h2>6. Signature</h2>
@@ -241,10 +397,15 @@
       <strong>Journey Management</strong>.<br>
       Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a><br>
       All fields are optional. Driver and vehicle details are stored only in this browser (localStorage). Odometer is never saved.<br>
-      Road distances use OpenStreetMap routing (approximate; always confirm for remote or off-road legs).
+      Road distances use OpenStreetMap routing (approximate; always confirm for remote or off-road legs).<br>
+      Driving time is the sum of the legs only. Breaks between legs are excluded. 24-hour periods start at Drive 1, not at midnight.<br>
+      Vehicle tracking is optional. An active session is stored only in this browser so it can be resumed after a reload, and it is removed when tracking is stopped.
     </p>
   </div>
 
+  <script src="schedule.js"></script>
+  <script src="tracking.js"></script>
+  <script src="pdf-plan.js"></script>
   <script>
     const jsPDF = window.jspdf?.jsPDF || window.jsPDF;
     const DRIVER_KEY = 'aora_jmp_driver_details';
@@ -252,8 +413,7 @@
 
     const driverFields = ['driverName', 'driverMobile', 'licence', 'licenceExpiry'];
     const vehicleFields = ['vehicle', 'colour', 'is4wd', 'equipment'];
-
-    let legCount = 0;
+    let applyingSchedule = false;
 
     async function geocode(place) {
       const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(place + ', Australia')}&limit=1`;
@@ -294,115 +454,340 @@
         distInput.value = route.km;
         timeInput.value = route.hours;
         status.textContent = 'Road route calculated';
-        updateTotals();
+        applySchedule();
       } catch (err) {
         status.textContent = 'Could not calculate — enter manually';
         console.error(err);
       }
     }
 
-    function createLeg(index) {
+    function createLeg(isFirst) {
       const div = document.createElement('div');
       div.className = 'leg';
-      div.dataset.index = index;
+      div.dataset.startMode = isFirst ? 'synced' : 'auto';
+      div.dataset.restMinutes = '0';
       div.innerHTML = `
         <div class="leg-header">
-          <strong>Leg ${index + 1}</strong>
-          <button type="button" class="secondary remove-leg" style="padding:0.3rem 0.6rem; font-size:0.8rem; margin:0;">Remove</button>
+          <div class="leg-title"><strong>Leg</strong><span class="leg-when"></span></div>
+          <button type="button" class="secondary remove-leg">Remove</button>
         </div>
         <div class="grid">
-          <div><label>Starting point</label><input class="leg-start" placeholder="Town or location"></div>
-          <div><label>End point</label><input class="leg-end" placeholder="Town or location"></div>
-          <div style="grid-column: 1 / -1;">
-            <button type="button" class="calc-leg secondary" style="padding:0.4rem 0.8rem; font-size:0.85rem; margin:0.2rem 0;">Calculate road distance & time</button>
-            <span class="calc-status" style="font-size:0.8rem; color:#555; margin-left:0.5rem;"></span>
+          <div><label>Starting point</label><input class="leg-start" placeholder="Town or location" autocomplete="off"></div>
+          <div><label>End point</label><input class="leg-end" placeholder="Town or location" autocomplete="off"></div>
+          <div class="full">
+            <button type="button" class="calc-leg secondary">Calculate road distance and time</button>
+            <span class="calc-status"></span>
           </div>
-          <div><label>Distance (km) — road</label><input class="leg-distance" type="number" step="0.1" min="0" placeholder="Confirm or enter"></div>
-          <div><label>Driving time (hours)</label><input class="leg-time" type="number" step="0.1" min="0" placeholder="e.g. 2.5"></div>
+          <div><label>Distance (kilometres)</label><input class="leg-distance" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Confirm or enter"></div>
+          <div><label>Driving time (hours)</label><input class="leg-time" type="number" step="0.1" min="0" inputmode="decimal" placeholder="e.g. 2.5"></div>
+          <div><label>Start date and time</label><input class="leg-depart" type="datetime-local" step="60"></div>
+          <div><label>End date and time</label><input class="leg-end-at" type="text" readonly tabindex="-1" placeholder="Start plus driving time"></div>
+          <div class="for-next">
+            <label>Break before this leg (minutes)</label>
+            <input class="leg-break-min" type="number" step="5" placeholder="0">
+          </div>
+        </div>
+        <p class="mode-note"></p>
+        <p class="gap-note"></p>
+        <p class="leg-split" hidden></p>
+        <div class="tool-row for-first">
+          <button type="button" class="secondary use-departure">Use planned departure</button>
+        </div>
+        <div class="tool-row for-next">
+          <button type="button" class="secondary follow-end">Follow previous end</button>
+          <button type="button" class="secondary" data-add-min="15">Add 15 min</button>
+          <button type="button" class="secondary" data-add-min="30">Add 30 min</button>
+          <button type="button" class="secondary" data-add-min="60">Add 1 hour</button>
+          <button type="button" class="secondary overnight">Next morning (07:00)</button>
         </div>
       `;
       div.querySelector('.remove-leg').addEventListener('click', () => {
         div.remove();
-        updateTotals();
-        renumberLegs();
+        applySchedule();
       });
-      div.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('input', updateTotals);
+      div.querySelectorAll('.leg-start, .leg-end, .leg-distance, .leg-time').forEach((input) => {
+        input.addEventListener('input', applySchedule);
+      });
+      div.querySelector('.leg-depart').addEventListener('input', () => {
+        if (applyingSchedule) return;
+        div.dataset.startMode = 'custom';
+        applySchedule();
+      });
+      div.querySelector('.leg-break-min').addEventListener('input', () => {
+        if (applyingSchedule) return;
+        const raw = div.querySelector('.leg-break-min').value.trim();
+        const mins = raw === '' ? 0 : Number(raw);
+        if (!Number.isFinite(mins)) return;
+        div.dataset.restMinutes = String(mins);
+        div.dataset.startMode = 'auto';
+        applySchedule();
+      });
+      div.querySelector('.use-departure').addEventListener('click', () => {
+        div.dataset.startMode = 'synced';
+        applySchedule();
+      });
+      div.querySelector('.follow-end').addEventListener('click', () => {
+        div.dataset.startMode = 'auto';
+        div.dataset.restMinutes = '0';
+        applySchedule();
+      });
+      div.querySelectorAll('[data-add-min]').forEach((button) => {
+        button.addEventListener('click', () => shiftBreak(div, parseInt(button.dataset.addMin, 10)));
+      });
+      div.querySelector('.overnight').addEventListener('click', () => {
+        div.dataset.startMode = 'overnight';
+        applySchedule();
       });
       div.querySelector('.calc-leg').addEventListener('click', () => calculateLeg(div));
       return div;
     }
 
-    function renumberLegs() {
-      document.querySelectorAll('.leg').forEach((leg, i) => {
-        leg.querySelector('strong').textContent = `Leg ${i + 1}`;
-      });
+    function shiftBreak(div, extra) {
+      const legs = [...document.querySelectorAll('.leg')];
+      const index = legs.indexOf(div);
+      const prev = legs[index - 1];
+      const prevEnd = prev && prev.dataset.endMs ? Number(prev.dataset.endMs) : NaN;
+      const current = AoraSchedule.parseDateTime(div.querySelector('.leg-depart').value);
+      let base = Number(div.dataset.restMinutes);
+      if (!Number.isFinite(base)) base = 0;
+      if (Number.isFinite(prevEnd) && current) {
+        base = Math.round((current.getTime() - prevEnd) / 60000);
+      }
+      div.dataset.restMinutes = String(base + extra);
+      div.dataset.startMode = 'auto';
+      applySchedule();
     }
 
-    function updateTotals() {
-      let totalKm = 0;
-      let totalHours = 0;
-      document.querySelectorAll('.leg').forEach(leg => {
-        const km = parseFloat(leg.querySelector('.leg-distance').value) || 0;
-        const hrs = parseFloat(leg.querySelector('.leg-time').value) || 0;
-        totalKm += km;
-        totalHours += hrs;
-      });
-      document.getElementById('totalDistance').textContent = totalKm.toFixed(1);
-      const h = Math.floor(totalHours);
-      const m = Math.round((totalHours - h) * 60);
-      document.getElementById('totalTime').textContent = `${h} h ${m} min`;
+    function readLeg(el) {
+      const rest = Number(el.dataset.restMinutes);
+      return {
+        drivingHours: parseFloat(el.querySelector('.leg-time').value) || 0,
+        distanceKm: parseFloat(el.querySelector('.leg-distance').value) || 0,
+        startMode: el.dataset.startMode || 'auto',
+        restMinutes: Number.isFinite(rest) ? rest : 0,
+        customStart: AoraSchedule.parseDateTime(el.querySelector('.leg-depart').value),
+        placeStart: el.querySelector('.leg-start').value.trim(),
+        placeEnd: el.querySelector('.leg-end').value.trim()
+      };
+    }
 
-      // Total travel time and driving percentage
-      const form = document.getElementById('jmpForm');
-      const departVal = form.depart.value;
-      const arriveVal = form.arrive.value;
-      const travelEl = document.getElementById('totalTravelTime');
-      const pctEl = document.getElementById('drivingPercent');
-
-      if (departVal && arriveVal) {
-        const departDate = new Date(departVal);
-        const arriveDate = new Date(arriveVal);
-        const totalTravelMs = arriveDate - departDate;
-        if (totalTravelMs > 0) {
-          const totalTravelHours = totalTravelMs / (3600 * 1000);
-          const th = Math.floor(totalTravelHours);
-          const tm = Math.round((totalTravelHours - th) * 60);
-          travelEl.textContent = `${th} h ${tm} min`;
-
-          if (totalHours >= 0) {
-            const pct = Math.min(100, Math.round((totalHours / totalTravelHours) * 100));
-            pctEl.textContent = pct + '%';
-          } else {
-            pctEl.textContent = '—';
-          }
-        } else {
-          travelEl.textContent = '—';
-          pctEl.textContent = '—';
-        }
-      } else {
-        travelEl.textContent = '—';
-        pctEl.textContent = '—';
+    function modeNote(leg, index) {
+      if (index === 0) {
+        if (leg.startMode === 'custom') return 'Custom start time. The planned departure will not replace it.';
+        if (!leg.start) return 'Set the planned departure, or enter a start time. This becomes Drive 1.';
+        return 'Follows the planned departure. You can edit this time.';
       }
+      if (leg.startMode === 'custom') return 'Custom start time. It stays put when earlier legs change.';
+      if (leg.startMode === 'overnight') return 'Preset to 07:00 the morning after the previous leg. It moves if that leg changes.';
+      if (leg.restMinutes > 0) {
+        return `Preset to the previous leg's end plus a ${AoraSchedule.formatDurationFromMs(leg.restMinutes * 60000)} break.`;
+      }
+      if (leg.restMinutes < 0) return 'Preset before the previous leg\'s end.';
+      return 'Preset to the previous leg\'s end. Add a break if you are stopping.';
+    }
+
+    function gapNote(leg, index) {
+      if (index === 0) return 'Drive 1 starts the 24-hour clock.';
+      if (leg.gapMs == null) return 'Set both start times to calculate the break before this leg.';
+      if (leg.gapMs < 0) {
+        return `This leg starts ${AoraSchedule.formatDurationFromMs(-leg.gapMs)} before the previous leg ends.`;
+      }
+      if (leg.gapMs === 0) return 'No break before this leg.';
+      return `Break before this leg: ${AoraSchedule.formatDurationFromMs(leg.gapMs)}. Not included in driving time.`;
+    }
+
+    function renderTotals(summary) {
+      const distance = summary.totals.distanceKm.toLocaleString('en-AU', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+      });
+      document.getElementById('totalDistance').textContent = distance;
+      const drivingText = AoraSchedule.formatDurationFromMs(summary.totals.drivingMs);
+      const breakText = AoraSchedule.formatDurationFromMs(summary.totals.breakMs);
+      const elapsedText = summary.totals.elapsedMs == null
+        ? '—'
+        : AoraSchedule.formatDurationFromMs(summary.totals.elapsedMs);
+      const driving = document.getElementById('totalTime');
+      driving.textContent = drivingText;
+      driving.dataset.ms = String(summary.totals.drivingMs);
+      const breaks = document.getElementById('totalBreak');
+      breaks.textContent = breakText;
+      breaks.dataset.ms = String(summary.totals.breakMs);
+      const elapsed = document.getElementById('totalElapsed');
+      elapsed.textContent = elapsedText;
+      elapsed.dataset.ms = summary.totals.elapsedMs == null ? '' : String(summary.totals.elapsedMs);
+      document.getElementById('summaryDistance').textContent = AoraSchedule.formatKm(summary.totals.distanceKm);
+      document.getElementById('summaryDriving').textContent = drivingText;
+      document.getElementById('summaryBreaks').textContent = breakText;
+      document.getElementById('summaryElapsed').textContent = elapsedText;
+      const share = summary.totals.elapsedMs > 0
+        ? Math.round((summary.totals.drivingMs / summary.totals.elapsedMs) * 100) + '%'
+        : '—';
+      document.getElementById('drivingPercent').textContent = share;
+      document.getElementById('plannedWindow').textContent = summary.plannedWindowMs
+        ? AoraSchedule.formatDurationFromMs(summary.plannedWindowMs)
+        : '—';
+    }
+
+    function renderPeriods(summary) {
+      const note = document.getElementById('anchorNote');
+      const body = document.getElementById('periodBody');
+      const extra = document.getElementById('unscheduledNote');
+      body.replaceChildren();
+
+      if (!summary.anchor) {
+        note.textContent = 'Enter the planned departure, or a start time on Leg 1, to calculate 24-hour periods from Drive 1.';
+        extra.textContent = '';
+        return;
+      }
+
+      note.textContent = `Drive 1 starts ${AoraSchedule.formatDateTime(summary.anchor)}. Period 1 is the first 24 hours from that time. Period 2 is the next 24 hours, and so on.`;
+
+      summary.periods.forEach((period) => {
+        const tr = document.createElement('tr');
+        if (period.overGuide) tr.className = 'over-guide';
+        tr.dataset.period = String(period.period);
+        tr.dataset.drivingMs = String(period.drivingMs);
+        tr.dataset.breakMs = String(period.breakMs);
+        tr.dataset.distanceKm = String(period.distanceKm);
+        const cells = [
+          AoraSchedule.periodLabel(period.period),
+          `${AoraSchedule.formatDateTime(period.windowStart)} to ${AoraSchedule.formatDateTime(period.windowEnd)}`,
+          AoraSchedule.formatDurationFromMs(period.drivingMs),
+          AoraSchedule.formatKm(period.distanceKm),
+          AoraSchedule.formatDurationFromMs(period.breakMs),
+          AoraSchedule.periodGuide(period)
+        ];
+        cells.forEach((text, index) => {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (index >= 2 && index <= 4) td.className = 'num';
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+
+      if (!summary.periods.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6;
+        td.textContent = 'No driving or breaks to place into a period yet.';
+        tr.appendChild(td);
+        body.appendChild(tr);
+      } else {
+        const scheduledDriving = summary.periods.reduce((sum, period) => sum + period.drivingMs, 0);
+        const scheduledDistance = summary.periods.reduce((sum, period) => sum + period.distanceKm, 0);
+        const scheduledBreaks = summary.periods.reduce((sum, period) => sum + period.breakMs, 0);
+        const tr = document.createElement('tr');
+        tr.className = 'total-row';
+        [
+          'Scheduled total',
+          '',
+          AoraSchedule.formatDurationFromMs(scheduledDriving),
+          AoraSchedule.formatKm(scheduledDistance),
+          AoraSchedule.formatDurationFromMs(scheduledBreaks),
+          ''
+        ].forEach((text, index) => {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (index >= 2 && index <= 4) td.className = 'num';
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      }
+
+      if (summary.totals.unscheduledDrivingMs > 0 || summary.totals.unscheduledDistanceKm > 0) {
+        extra.textContent = `${AoraSchedule.formatDurationFromMs(summary.totals.unscheduledDrivingMs)} of driving and ${AoraSchedule.formatKm(summary.totals.unscheduledDistanceKm)} have no start time, so they are in the trip total but not in a 24-hour period.`;
+      } else {
+        extra.textContent = '';
+      }
+    }
+
+    function applySchedule() {
+      if (applyingSchedule) return null;
+      applyingSchedule = true;
+      try {
+        return applyScheduleNow();
+      } finally {
+        applyingSchedule = false;
+      }
+    }
+
+    function applyScheduleNow() {
+      const form = document.getElementById('jmpForm');
+      const legEls = [...document.querySelectorAll('.leg')];
+      if (legEls[0]) {
+        const mode = legEls[0].dataset.startMode;
+        if (mode === 'auto' || mode === 'overnight') {
+          legEls[0].dataset.startMode = 'synced';
+          legEls[0].dataset.restMinutes = '0';
+        }
+      }
+
+      const summary = AoraSchedule.summarise({
+        plannedDeparture: form.depart.value,
+        plannedArrival: form.arrive.value,
+        legs: legEls.map(readLeg)
+      });
+
+      summary.legs.forEach((leg, index) => {
+        const el = legEls[index];
+        el.dataset.startMode = leg.startMode;
+        if (leg.start) el.dataset.startMs = String(leg.start.getTime());
+        else delete el.dataset.startMs;
+        if (leg.end) el.dataset.endMs = String(leg.end.getTime());
+        else delete el.dataset.endMs;
+
+        el.querySelector('.leg-title strong').textContent = `Leg ${index + 1}`;
+        el.querySelector('.leg-when').textContent = leg.start ? AoraSchedule.formatDate(leg.start) : '';
+        el.querySelectorAll('.for-first').forEach((node) => { node.hidden = index !== 0; });
+        el.querySelectorAll('.for-next').forEach((node) => { node.hidden = index === 0; });
+
+        const departInput = el.querySelector('.leg-depart');
+        if (leg.startMode !== 'custom') {
+          departInput.value = leg.start ? AoraSchedule.toDateTimeLocalValue(leg.start) : '';
+        }
+        el.querySelector('.leg-end-at').value = leg.end ? AoraSchedule.formatDateTime(leg.end) : '';
+
+        const breakInput = el.querySelector('.leg-break-min');
+        if (breakInput && document.activeElement !== breakInput) {
+          if (leg.gapMs != null) breakInput.value = String(Math.round(leg.gapMs / 60000));
+          else if (leg.startMode === 'auto') breakInput.value = String(Math.round(leg.restMinutes || 0));
+          else breakInput.value = '';
+        }
+
+        el.querySelector('.mode-note').textContent = modeNote(leg, index);
+        const gap = el.querySelector('.gap-note');
+        gap.textContent = gapNote(leg, index);
+        gap.classList.toggle('has-break', leg.gapMs > 0);
+        gap.classList.toggle('overlap', leg.gapMs < 0);
+
+        const split = el.querySelector('.leg-split');
+        if (leg.drivingParts && leg.drivingParts.length > 1) {
+          const detail = leg.drivingParts.map((part) =>
+            `${AoraSchedule.formatDurationFromMs(part.ms)} (${AoraSchedule.formatKm(part.km)}) in ${AoraSchedule.periodLabel(part.period)}`
+          ).join('; ');
+          split.hidden = false;
+          split.textContent = `This leg crosses a 24-hour boundary: ${detail}.`;
+        } else {
+          split.hidden = true;
+          split.textContent = '';
+        }
+      });
+
+      renderTotals(summary);
+      renderPeriods(summary);
+      return summary;
     }
 
     function addLeg() {
       const container = document.getElementById('legs');
-      container.appendChild(createLeg(legCount));
-      legCount++;
+      const isFirst = container.children.length === 0;
+      const leg = createLeg(isFirst);
+      container.appendChild(leg);
+      applySchedule();
+      if (!isFirst) leg.scrollIntoView({ block: 'nearest' });
     }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      addLeg();
-      loadDriverDetails();
-      populateRegoDropdown();
-    });
-
-    document.getElementById('addLeg').addEventListener('click', addLeg);
-
-    // Update totals when departure/arrival change
-    document.querySelector('input[name="depart"]').addEventListener('input', updateTotals);
-    document.querySelector('input[name="arrive"]').addEventListener('input', updateTotals);
 
     function getVehicles() {
       try {
@@ -421,7 +806,7 @@
       const vehicles = getVehicles();
       const regos = Object.keys(vehicles).sort();
       select.innerHTML = '<option value="">— Select saved rego —</option>';
-      regos.forEach(rego => {
+      regos.forEach((rego) => {
         const opt = document.createElement('option');
         opt.value = rego;
         opt.textContent = rego + (vehicles[rego].vehicle ? ` – ${vehicles[rego].vehicle}` : '');
@@ -435,7 +820,7 @@
       const data = vehicles[rego.toUpperCase()];
       if (!data) return;
       const form = document.getElementById('jmpForm');
-      vehicleFields.forEach(field => {
+      vehicleFields.forEach((field) => {
         if (form[field] && data[field] !== undefined) {
           form[field].value = data[field];
         }
@@ -449,7 +834,7 @@
       if (!rego) return;
       const vehicles = getVehicles();
       const data = {};
-      vehicleFields.forEach(field => {
+      vehicleFields.forEach((field) => {
         data[field] = form[field]?.value || '';
       });
       vehicles[rego] = data;
@@ -460,7 +845,7 @@
     function saveDriverDetails() {
       const form = document.getElementById('jmpForm');
       const data = {};
-      driverFields.forEach(field => {
+      driverFields.forEach((field) => {
         data[field] = form[field]?.value || '';
       });
       localStorage.setItem(DRIVER_KEY, JSON.stringify(data));
@@ -472,7 +857,7 @@
       try {
         const data = JSON.parse(saved);
         const form = document.getElementById('jmpForm');
-        driverFields.forEach(field => {
+        driverFields.forEach((field) => {
           if (form[field] && data[field]) {
             form[field].value = data[field];
           }
@@ -485,10 +870,41 @@
       localStorage.removeItem(DRIVER_KEY);
       document.getElementById('rememberDriver').checked = false;
       const form = document.getElementById('jmpForm');
-      driverFields.forEach(field => {
+      driverFields.forEach((field) => {
         if (form[field]) form[field].value = '';
       });
     }
+
+    function canvasHasInk(target) {
+      const pixels = target.getContext('2d').getImageData(0, 0, target.width, target.height).data;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] !== 0) return true;
+      }
+      return false;
+    }
+
+    function joinContact(name, mobile) {
+      if (name && mobile) return `${name} - ${mobile}`;
+      return name || mobile || '';
+    }
+
+    function displayDate(value) {
+      const parsed = AoraSchedule.parseDateTime(value);
+      return parsed ? AoraSchedule.formatDateTime(parsed) : (value || '');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      addLeg();
+      loadDriverDetails();
+      populateRegoDropdown();
+      applySchedule();
+      initTracking();
+    });
+
+    document.getElementById('jmpForm').addEventListener('submit', (event) => event.preventDefault());
+    document.getElementById('addLeg').addEventListener('click', addLeg);
+    document.querySelector('input[name="depart"]').addEventListener('input', applySchedule);
+    document.querySelector('input[name="arrive"]').addEventListener('input', applySchedule);
 
     document.getElementById('regoSelect').addEventListener('change', (e) => {
       const rego = e.target.value;
@@ -506,7 +922,6 @@
       }
     });
 
-    // Signature canvas
     const canvas = document.getElementById('signatureCanvas');
     const ctx = canvas.getContext('2d');
     let isDrawing = false;
@@ -564,202 +979,452 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     });
 
-    document.getElementById('generate').addEventListener('click', () => {
-      try {
-      if (!jsPDF) throw new Error('PDF library not loaded');
-      const form = document.getElementById('jmpForm');
-      const data = Object.fromEntries(new FormData(form));
-      const fit = form.fit.checked ? 'Yes' : 'No';
-      const noAlcohol = form.noAlcohol.checked ? 'Yes' : 'No';
+    let trackingSession = null;
+    let trackingStaff = [];
+    let staffLoaded = false;
+    let pingTimer = null;
+    let trackingBusy = false;
 
-      if (document.getElementById('rememberDriver').checked) {
-        saveDriverDetails();
+    function currentLegs() {
+      return [...document.querySelectorAll('.leg')].map((leg) => ({
+        placeStart: leg.querySelector('.leg-start').value,
+        placeEnd: leg.querySelector('.leg-end').value
+      }));
+    }
+
+    function selectedViewers() {
+      return [...document.querySelectorAll('.staff-viewer:checked')].map((input) => ({
+        id: input.value,
+        name: input.dataset.name || ''
+      }));
+    }
+
+    function showTrackingError(message) {
+      const el = document.getElementById('trackingError');
+      if (!message) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
       }
-      saveCurrentVehicle();
+      el.hidden = false;
+      el.textContent = message;
+    }
 
-      const legs = [];
-      document.querySelectorAll('.leg').forEach((leg, i) => {
-        legs.push({
-          num: i + 1,
-          start: leg.querySelector('.leg-start').value || '',
-          end: leg.querySelector('.leg-end').value || '',
-          distance: leg.querySelector('.leg-distance').value || '',
-          time: leg.querySelector('.leg-time').value || ''
+    function setNotice(message) {
+      const el = document.getElementById('trackingNotice');
+      el.hidden = !message;
+      el.textContent = message || '';
+    }
+
+    function formatLastSent(iso) {
+      if (!iso) return '';
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleString('en-AU');
+    }
+
+    function formatPosition(position) {
+      if (!position || !Number.isFinite(position.lat) || !Number.isFinite(position.lng)) return '';
+      const digits = { minimumFractionDigits: 5, maximumFractionDigits: 5 };
+      return `${position.lat.toLocaleString('en-AU', digits)}, ${position.lng.toLocaleString('en-AU', digits)}`;
+    }
+
+    function renderTracking() {
+      const active = Boolean(trackingSession);
+      document.getElementById('startTracking').hidden = active;
+      document.getElementById('stopTracking').hidden = !active;
+      document.getElementById('updateViewers').hidden = !active || !staffLoaded;
+      document.getElementById('sendPositionNow').hidden = !active;
+      document.getElementById('traccarBox').hidden = !active;
+      const status = document.getElementById('trackingStatus');
+      if (!active) {
+        status.textContent = 'Tracking is off.';
+        status.dataset.active = 'false';
+        status.dataset.pings = '0';
+        delete status.dataset.lat;
+        delete status.dataset.lng;
+        document.getElementById('shareControls').hidden = true;
+        document.getElementById('viewerPending').hidden = true;
+        return;
+      }
+      const minutes = Math.round((trackingSession.updateIntervalSec || 900) / 60);
+      const parts = [
+        `Tracking is on. A position is sent every ${minutes} minutes while this page is open.`,
+        `Positions sent: ${trackingSession.pingCount || 0}.`
+      ];
+      const sent = formatLastSent(trackingSession.lastPingAt);
+      if (sent) parts.push(`Last sent: ${sent}.`);
+      const where = formatPosition(trackingSession.lastPosition);
+      if (where) parts.push(`Last position: ${where}.`);
+      status.textContent = parts.join(' ');
+      status.dataset.active = 'true';
+      status.dataset.pings = String(trackingSession.pingCount || 0);
+      if (trackingSession.lastPosition) {
+        status.dataset.lat = String(trackingSession.lastPosition.lat);
+        status.dataset.lng = String(trackingSession.lastPosition.lng);
+      }
+      const shareOn = Boolean(trackingSession.shareActive && trackingSession.shareToken);
+      document.getElementById('shareControls').hidden = !shareOn;
+      document.getElementById('shareUrlField').value = shareOn ? AoraTracking.shareUrl(trackingSession.shareToken) : '';
+      const details = AoraTracking.traccarDetails(trackingSession.deviceToken);
+      document.getElementById('traccarUrl').textContent = details.serverUrl;
+      document.getElementById('traccarDevice').textContent = details.deviceId;
+      document.getElementById('traccarFrequency').textContent = details.frequencyLabel;
+      const selected = selectedViewers().map((person) => person.id).sort().join('|');
+      const saved = [...(trackingSession.viewerIds || [])].sort().join('|');
+      const shareMatches = document.getElementById('shareLinkToggle').checked === Boolean(trackingSession.shareActive);
+      document.getElementById('viewerPending').hidden = !staffLoaded || (selected === saved && shareMatches);
+    }
+
+    function renderStaffList() {
+      const list = document.getElementById('staffList');
+      const empty = document.getElementById('staffEmpty');
+      list.replaceChildren();
+      const savedIds = new Set((trackingSession && trackingSession.viewerIds) || []);
+      trackingStaff.forEach((person) => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'staff-viewer';
+        input.value = person.id;
+        input.dataset.name = person.name;
+        input.checked = savedIds.has(person.id);
+        input.addEventListener('change', renderTracking);
+        label.append(input, document.createTextNode(` ${person.name}`));
+        list.appendChild(label);
+      });
+      const known = new Set(trackingStaff.map((person) => person.id));
+      const extras = (trackingSession && trackingSession.viewerIds || [])
+        .map((id, index) => ({ id, name: (trackingSession.viewerNames || [])[index] || id }))
+        .filter((person) => !known.has(person.id));
+      extras.forEach((person) => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'staff-viewer';
+        input.value = person.id;
+        input.dataset.name = person.name;
+        input.checked = true;
+        input.addEventListener('change', renderTracking);
+        label.append(input, document.createTextNode(` ${person.name}`));
+        list.appendChild(label);
+      });
+      empty.hidden = trackingStaff.length > 0 || extras.length > 0;
+      if (!empty.hidden && staffLoaded) empty.textContent = 'No staff are available to select.';
+      renderTracking();
+    }
+
+    function persistTracking() {
+      if (trackingSession) AoraTracking.saveSession(localStorage, trackingSession);
+      else AoraTracking.clearSession(localStorage);
+    }
+
+    function clearPingTimer() {
+      if (pingTimer) clearInterval(pingTimer);
+      pingTimer = null;
+    }
+
+    function schedulePings() {
+      clearPingTimer();
+      if (!trackingSession) return;
+      pingTimer = setInterval(() => { sendCurrentPosition(); }, AoraTracking.intervalMs(trackingSession));
+    }
+
+    async function readBatteryPercent() {
+      if (!navigator.getBattery) return null;
+      try {
+        const battery = await navigator.getBattery();
+        if (!Number.isFinite(battery.level)) return null;
+        return Math.round(battery.level * 100);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function readCurrentPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject({ code: 0, message: 'This browser does not provide location. Use the Traccar Client details below.' });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 0
         });
       });
+    }
 
-      const totalDist = document.getElementById('totalDistance').textContent;
-      const totalTime = document.getElementById('totalTime').textContent;
-
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-      let y = 15;
-
-      const addSection = (text) => {
-        y += 4;
-        doc.setFontSize(12);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(44, 51, 48);
-        doc.text(text, 15, y);
-        doc.setDrawColor(142, 174, 98);
-        doc.line(15, y + 1, 195, y + 1);
-        y += 7;
-        doc.setTextColor(0, 0, 0);
-      };
-      const addField = (label, value) => {
-        if (!value) value = '—';
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        doc.text(label + ':', 15, y);
-        doc.setFont('helvetica', 'normal');
-        const lines = doc.splitTextToSize(String(value), 120);
-        doc.text(lines, 55, y);
-        y += Math.max(5, lines.length * 4.2);
-        if (y > 270) { doc.addPage(); y = 15; }
-      };
-
-      doc.setFillColor(18, 22, 14);
-      doc.rect(0, 0, 210, 22, 'F');
-      doc.setTextColor(243, 234, 215);
-      doc.setFontSize(14);
-      doc.setFont('helvetica', 'bold');
-      doc.text('AUSTRALIAN OFFROAD ACADEMY', 15, 10);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Light Vehicle Journey Management Plan', 15, 16);
-      doc.setTextColor(0, 0, 0);
-      y = 30;
-
-      addField('Date generated', new Date().toLocaleString('en-AU'));
-      addSection('1. Traveller / Driver Details');
-      addField('Driver name', data.driverName);
-      addField('Mobile', data.driverMobile);
-      addField('Licence', data.licence);
-      addField('Licence expiry', data.licenceExpiry);
-      addField('Passengers', data.passengers);
-      addField('Fit and rested', fit);
-      addField('No alcohol/drugs', noAlcohol);
-
-      addSection('2. Vehicle Details');
-      addField('Registration', data.rego);
-      addField('Make / Model / Year', data.vehicle);
-      addField('Colour', data.colour);
-      addField('Odometer', data.odo);
-      addField('4WD capable', data.is4wd);
-      addField('Equipment', data.equipment);
-
-      addSection('3. Trip Details');
-      addField('Purpose', data.purpose);
-      addField('Departure', data.depart);
-      addField('Arrival', data.arrive);
-      addField('Primary route notes', data.route);
-      addField('Alternative route', data.altRoute);
-      addField('Road type', data.roadType);
-      addField('Night driving', data.night);
-
-      addSection('Journey Legs');
-      legs.forEach(leg => {
-        const desc = `${leg.start || '?'} → ${leg.end || '?'}`;
-        addField(`Leg ${leg.num}`, `${desc}  |  ${leg.distance || '0'} km  |  ${leg.time || '0'} h`);
-      });
-
-      // Final totals in boxes
-      y += 3;
-      if (y > 230) { doc.addPage(); y = 15; }
-      doc.setFontSize(11);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(44, 51, 48);
-      doc.text('FINAL TOTALS', 15, y);
-      y += 6;
-
-      const totalTravel = document.getElementById('totalTravelTime').textContent;
-      const drivingPct = document.getElementById('drivingPercent').textContent;
-
-      // Distance box
-      doc.setDrawColor(142, 174, 98);
-      doc.setFillColor(240, 245, 232);
-      doc.roundedRect(15, y, 85, 18, 2, 2, 'FD');
-      doc.setFontSize(9);
-      doc.setTextColor(0, 0, 0);
-      doc.text('Total Distance', 18, y + 6);
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'bold');
-      doc.text(totalDist + ' km', 18, y + 13);
-
-      // Time box
-      doc.roundedRect(110, y, 85, 18, 2, 2, 'FD');
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Total Driving Time', 113, y + 6);
-      doc.setFontSize(12);
-      doc.setFont('helvetica', 'bold');
-      doc.text(totalTime, 113, y + 13);
-
-      y += 22;
-
-      // Total travel time and driving %
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Total travel time (planned arrival − departure):', 15, y);
-      doc.setFont('helvetica', 'bold');
-      doc.text(totalTravel, 105, y);
-      y += 6;
-      doc.setFont('helvetica', 'normal');
-      doc.text('Driving time as % of total travel time:', 15, y);
-      doc.setFont('helvetica', 'bold');
-      doc.text(drivingPct, 95, y);
-
-      y += 10;
-      doc.setFont('helvetica', 'normal');
-
-      addSection('4. Fatigue Management');
-      addField('Planned rest breaks', data.breaks);
-      addField('Overnight stop(s)', data.overnight);
-      addField('Shared driving', data.shared);
-
-      addSection('5. Communication & Emergency');
-      addField('Primary monitor', data.monitorName + (data.monitorMobile ? ' – ' + data.monitorMobile : ''));
-      addField('Backup contact', data.backupName + (data.backupMobile ? ' – ' + data.backupMobile : ''));
-      addField('Check-in schedule', data.checkins);
-      addField('Emergency details', data.emergency);
-
-      y += 8;
-
-      // Signature
-      if (y > 240) { doc.addPage(); y = 15; }
-      addSection('6. Signature');
+    async function sendCurrentPosition() {
+      if (!trackingSession) return;
       try {
-        const sigData = canvas.toDataURL('image/png');
-        if (sigData && sigData.length > 100) {
-          doc.addImage(sigData, 'PNG', 15, y, 60, 22);
-          y += 28;
-        } else {
-          doc.setFontSize(9);
-          doc.text('(no signature provided)', 15, y);
-          y += 8;
+        const reading = await readCurrentPosition();
+        const battery = await readBatteryPercent();
+        const position = AoraTracking.positionFromGeolocation(reading, battery);
+        await AoraTracking.sendPosition(window.fetch, trackingSession, position);
+        trackingSession = AoraTracking.recordPing(trackingSession, position);
+        persistTracking();
+        showTrackingError('');
+        renderTracking();
+      } catch (err) {
+        if (err && (err.code === 1 || err.code === 2 || err.code === 3 || err.code === 0)) {
+          showTrackingError(err.code === 0 ? err.message : AoraTracking.gpsErrorMessage(err));
+          return;
         }
-      } catch (e) {
-        console.error('Signature image error', e);
+        showTrackingError(err && err.message ? err.message : 'The position could not be sent.');
       }
+    }
 
-      y += 4;
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'italic');
-      doc.text('This Journey Management Plan supports fatigue and remote/isolated work risk management under Australian WHS principles.', 15, y);
+    async function loadStaff() {
+      try {
+        trackingStaff = await AoraTracking.fetchStaff(window.fetch);
+        staffLoaded = true;
+        setNotice('');
+        renderStaffList();
+      } catch (err) {
+        staffLoaded = false;
+        trackingStaff = [];
+        setNotice(err && err.message
+          ? err.message
+          : 'The staff list is unavailable. You can still complete and download the journey plan.');
+        renderStaffList();
+        const hasSavedViewers = trackingSession && trackingSession.viewerIds && trackingSession.viewerIds.length;
+        if (!hasSavedViewers) {
+          document.getElementById('staffEmpty').hidden = false;
+          document.getElementById('staffEmpty').textContent = 'The staff list could not be loaded.';
+        }
+      }
+    }
 
-      const filename = `JMP_${(data.driverName || 'Driver').replace(/\s+/g, '_')}_${new Date().toISOString().slice(0,10)}.pdf`;
+    function viewersForRequest() {
+      if (staffLoaded || document.querySelector('.staff-viewer')) {
+        const people = selectedViewers();
+        return { viewerIds: people.map((person) => person.id), viewerNames: people.map((person) => person.name) };
+      }
+      return {
+        viewerIds: (trackingSession && trackingSession.viewerIds) || [],
+        viewerNames: (trackingSession && trackingSession.viewerNames) || []
+      };
+    }
 
-      // Reliable download (works better on iOS/Safari than doc.save)
-      const pdfBlob = doc.output('blob');
-      const url = URL.createObjectURL(pdfBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 100);
+    async function startTracking() {
+      if (trackingBusy || trackingSession) return;
+      trackingBusy = true;
+      showTrackingError('');
+      const form = document.getElementById('jmpForm');
+      const people = viewersForRequest();
+      const shareLink = document.getElementById('shareLinkToggle').checked;
+      const payload = AoraTracking.buildStartPayload({
+        driverName: form.driverName.value,
+        vehicle: form.vehicle.value,
+        rego: form.rego.value,
+        purpose: form.purpose.value,
+        legs: currentLegs(),
+        viewerIds: people.viewerIds,
+        shareLink
+      });
+      try {
+        const response = await AoraTracking.startJourney(window.fetch, payload);
+        if (!response || !response.sessionId || !response.driverToken || !response.deviceToken) {
+          throw new Error('The tracking service did not return a session. The journey plan is unchanged.');
+        }
+        trackingSession = AoraTracking.sessionFromStart(response, {
+          viewerIds: people.viewerIds,
+          viewerNames: people.viewerNames,
+          shareLink
+        });
+        persistTracking();
+        renderStaffList();
+        schedulePings();
+        await sendCurrentPosition();
+      } catch (err) {
+        showTrackingError(err && err.message ? err.message : 'Tracking could not be started.');
+      } finally {
+        trackingBusy = false;
+      }
+    }
+
+    async function patchViewers({ shareLink, rotateShare }) {
+      if (!trackingSession || trackingBusy) return;
+      trackingBusy = true;
+      showTrackingError('');
+      const people = viewersForRequest();
+      const patch = AoraTracking.buildViewerPatch({
+        viewerIds: people.viewerIds,
+        shareLink,
+        rotateShare
+      });
+      try {
+        const response = await AoraTracking.updateJourney(window.fetch, trackingSession, patch);
+        trackingSession = AoraTracking.applyViewerUpdate(trackingSession, response, {
+          viewerIds: people.viewerIds,
+          viewerNames: people.viewerNames,
+          shareLink,
+          rotateShare
+        });
+        document.getElementById('shareLinkToggle').checked = Boolean(trackingSession.shareActive);
+        persistTracking();
+        renderStaffList();
+        if (rotateShare && !trackingSession.shareToken) {
+          showTrackingError('The old link was revoked. A replacement link was not returned, so turn the private link off and on again.');
+        }
+      } catch (err) {
+        showTrackingError(err && err.message ? err.message : 'The viewer list could not be updated.');
+        renderTracking();
+      } finally {
+        trackingBusy = false;
+      }
+    }
+
+    async function stopTracking() {
+      if (!trackingSession || trackingBusy) return;
+      trackingBusy = true;
+      showTrackingError('');
+      try {
+        await AoraTracking.endJourney(window.fetch, trackingSession);
+        clearPingTimer();
+        trackingSession = null;
+        persistTracking();
+        document.getElementById('shareLinkToggle').checked = false;
+        renderStaffList();
+      } catch (err) {
+        showTrackingError(err && err.message
+          ? `${err.message} Tracking is still on, so you can try stopping it again.`
+          : 'Tracking could not be stopped. It is still on.');
+      } finally {
+        trackingBusy = false;
+      }
+    }
+
+    async function copyValue(value, button) {
+      const original = button.textContent;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = value;
+          document.body.appendChild(field);
+          field.select();
+          document.execCommand('copy');
+          field.remove();
+        }
+        button.textContent = 'Copied';
+      } catch (err) {
+        button.textContent = 'Copy failed';
+      }
+      setTimeout(() => { button.textContent = original; }, 1500);
+    }
+
+    function initTracking() {
+      trackingSession = AoraTracking.loadSession(localStorage);
+      if (trackingSession) {
+        document.getElementById('shareLinkToggle').checked = Boolean(trackingSession.shareActive || trackingSession.shareLink);
+      }
+      document.getElementById('retryStaff').addEventListener('click', loadStaff);
+      document.getElementById('startTracking').addEventListener('click', startTracking);
+      document.getElementById('stopTracking').addEventListener('click', stopTracking);
+      document.getElementById('updateViewers').addEventListener('click', () => {
+        patchViewers({ shareLink: document.getElementById('shareLinkToggle').checked, rotateShare: false });
+      });
+      document.getElementById('sendPositionNow').addEventListener('click', sendCurrentPosition);
+      document.getElementById('shareLinkToggle').addEventListener('change', renderTracking);
+      document.getElementById('copyShare').addEventListener('click', () => {
+        copyValue(document.getElementById('shareUrlField').value, document.getElementById('copyShare'));
+      });
+      document.getElementById('rotateShare').addEventListener('click', () => {
+        patchViewers({ shareLink: true, rotateShare: true });
+      });
+      document.getElementById('disableShare').addEventListener('click', () => {
+        document.getElementById('shareLinkToggle').checked = false;
+        patchViewers({ shareLink: false, rotateShare: false });
+      });
+      document.getElementById('copyTraccarUrl').addEventListener('click', () => {
+        copyValue(document.getElementById('traccarUrl').textContent, document.getElementById('copyTraccarUrl'));
+      });
+      document.getElementById('copyTraccarDevice').addEventListener('click', () => {
+        copyValue(document.getElementById('traccarDevice').textContent, document.getElementById('copyTraccarDevice'));
+      });
+      document.getElementById('copyTraccarFrequency').addEventListener('click', () => {
+        copyValue('900', document.getElementById('copyTraccarFrequency'));
+      });
+      renderTracking();
+      if (trackingSession) {
+        schedulePings();
+        sendCurrentPosition();
+      }
+      loadStaff();
+    }
+
+    document.getElementById('generate').addEventListener('click', () => {
+      try {
+        if (!jsPDF) throw new Error('PDF library not loaded');
+        if (typeof buildJourneyPdf !== 'function') throw new Error('PDF builder not loaded');
+        const form = document.getElementById('jmpForm');
+        const data = Object.fromEntries(new FormData(form));
+        const fit = form.fit.checked ? 'Yes' : 'No';
+        const noAlcohol = form.noAlcohol.checked ? 'Yes' : 'No';
+
+        if (document.getElementById('rememberDriver').checked) {
+          saveDriverDetails();
+        }
+        saveCurrentVehicle();
+
+        const summary = applySchedule();
+        const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+        let signatureDataUrl = null;
+        try {
+          if (canvasHasInk(canvas)) signatureDataUrl = canvas.toDataURL('image/png');
+        } catch (e) {
+          console.error('Signature image error', e);
+        }
+
+        buildJourneyPdf(doc, {
+          generatedAt: new Date().toLocaleString('en-AU'),
+          driverName: data.driverName,
+          driverMobile: data.driverMobile,
+          licence: data.licence,
+          licenceExpiry: data.licenceExpiry,
+          passengers: data.passengers,
+          fit,
+          noAlcohol,
+          rego: data.rego,
+          vehicle: data.vehicle,
+          colour: data.colour,
+          odo: data.odo,
+          is4wd: data.is4wd,
+          equipment: data.equipment,
+          purpose: data.purpose,
+          depart: displayDate(data.depart),
+          arrive: displayDate(data.arrive),
+          route: data.route,
+          altRoute: data.altRoute,
+          roadType: data.roadType,
+          night: data.night,
+          breaks: data.breaks,
+          overnight: data.overnight,
+          shared: data.shared,
+          monitor: joinContact(data.monitorName, data.monitorMobile),
+          backup: joinContact(data.backupName, data.backupMobile),
+          checkins: data.checkins,
+          emergency: data.emergency,
+          signatureDataUrl,
+          summary,
+          tracking: AoraTracking.trackingSummaryForPdf(trackingSession)
+        });
+
+        const filename = `JMP_${(data.driverName || 'Driver').replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
+        const pdfBlob = doc.output('blob');
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 100);
       } catch (err) {
         console.error('PDF generation failed:', err);
         alert('Could not generate PDF. Please check the form and try again.\n\nError: ' + err.message);
@@ -770,13 +1435,11 @@
       document.getElementById('jmpForm').reset();
       document.getElementById('regoSelect').value = '';
       document.getElementById('legs').innerHTML = '';
-      legCount = 0;
       addLeg();
-      updateTotals();
     });
 
     document.getElementById('clearSaved').addEventListener('click', clearSavedDriverDetails);
   </script>
-<script src="https://aora73.github.io/aora-shelf/ads/aora-ad.js" defer></script>
+  <script src="https://aora73.github.io/aora-shelf/ads/aora-ad.js" defer></script>
 </body>
 </html>
