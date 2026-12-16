@@ -123,7 +123,12 @@ test('PDF text does not overlap and stays inside the page', { skip: !jsPDF && 'j
     checkins: 'Departure, every two hours without IVMS, and arrival.',
     emergency: 'PLB in the glovebox. Sat phone in the centre console.',
     signatureDataUrl: null,
-    summary
+    summary,
+    tracking: {
+      status: 'Enabled. 15-minute track log.',
+      viewers: 'Jordan Monitor, Casey Backup',
+      shareUrl: 'https://convoy-tracker.apps.grok.bot/journey/share-secret-token-value-that-is-quite-long-and-has-no-spaces'
+    }
   });
 
   assert.ok(doc.getNumberOfPages() >= 2, 'expected the long plan to flow onto another page');
@@ -163,4 +168,8 @@ test('PDF text does not overlap and stays inside the page', { skip: !jsPDF && 'j
   assert.match(text, /Crosses a 24-hour boundary/);
   assert.match(text, /not driving time/);
   assert.match(text, /kilometres/);
+  assert.match(text, /Vehicle Tracking/);
+  assert.match(text, /15-minute track log/);
+  assert.match(text, /Jordan Monitor, Casey Backup/);
+  assert.match(text.replace(/\s+/g, ''), /convoy-tracker\.apps\.grok\.bot\/journey\/share-secret-token-value-that-is-quite-long-and-has-no-spaces/);
 });

@@ -8,13 +8,14 @@ Web app for generating a formatted PDF Journey Management Plan, suitable for Aus
 - Driving time counts the legs only. Breaks between legs are excluded
 - 24-hour periods anchored to the start of Drive 1, not to midnight, including a leg that crosses a boundary
 - Client-side PDF generation (jsPDF), including the leg schedule and the 24-hour breakdown
+- Optional vehicle tracking through the AORA convoy tracker, with a 15-minute position log, staff access, a private share link, and Traccar Client details
 - Branded for Australian Offroad Academy
-- No backend required
+- The journey plan works with no backend. Tracking uses the convoy tracker when it is available.
 
 ## Tests
 
 ```
-node --test schedule.test.js
+node --test schedule.test.js tracking.test.js
 ```
 
 ## Usage

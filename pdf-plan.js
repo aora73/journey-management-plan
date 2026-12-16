@@ -73,12 +73,36 @@
       y += 2.5;
     }
 
+    function wrapFieldValue(value, maxWidth) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      const rough = doc.splitTextToSize(pdfSafe(value), maxWidth);
+      const lines = [];
+      rough.forEach((line) => {
+        if (doc.getTextWidth(line) <= maxWidth + 0.2) {
+          lines.push(line);
+          return;
+        }
+        let chunk = '';
+        for (const character of line) {
+          const next = chunk + character;
+          if (chunk && doc.getTextWidth(next) > maxWidth) {
+            lines.push(chunk);
+            chunk = character;
+          } else {
+            chunk = next;
+          }
+        }
+        if (chunk) lines.push(chunk);
+      });
+      return lines.length ? lines : ['-'];
+    }
+
     function addField(label, value) {
       doc.setFontSize(9);
       doc.setTextColor(0, 0, 0);
       const lh = lineMm(doc);
-      doc.setFont('helvetica', 'normal');
-      const lines = doc.splitTextToSize(pdfSafe(value), RIGHT - 66);
+      const lines = wrapFieldValue(value, RIGHT - 66);
       let index = 0;
       let labelled = false;
       while (index < lines.length) {
@@ -381,6 +405,14 @@
     addField('Backup contact', ctx.backup);
     addField('Check-in schedule', ctx.checkins);
     addField('Emergency details', ctx.emergency);
+
+    if (ctx.tracking) {
+      addSection('Vehicle Tracking');
+      addField('Status', ctx.tracking.status);
+      addField('AORA staff', ctx.tracking.viewers);
+      addField('Private share link', ctx.tracking.shareUrl || 'No private share link');
+      addParagraph('The private link opens the live map and the 15-minute track log. No login is required.');
+    }
 
     addSection('6. Signature');
     if (ctx.signatureDataUrl) {

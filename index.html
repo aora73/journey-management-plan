@@ -44,6 +44,7 @@
       font-size: 0.95rem;
       background: white;
     }
+    input[type="checkbox"] { width: auto; padding: 0; }
     textarea { min-height: 60px; resize: vertical; }
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.4rem 0; }
     .checkbox-group label { font-weight: normal; display: flex; align-items: center; gap: 0.3rem; }
@@ -153,13 +154,39 @@
     }
     .totals-sticky strong { color: var(--slate); }
     .hint { font-weight: 400; color: #555; font-size: 0.75rem; }
-    .signature-wrap {
+    .signature-wrap, .tracking-box {
       background: white;
       border: 1px solid #ddd;
       border-radius: 6px;
       padding: 0.8rem;
       margin: 0.6rem 0 1rem;
     }
+    .tracking-box p { margin: 0.35rem 0; }
+    .tracking-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+    .tracking-actions button, .copy-row button, .share-row button { margin: 0; padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+    .share-row, .copy-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.35rem 0; }
+    .share-row input { flex: 1; background: #f7f4ec; }
+    .copy-row code, .copy-row span.label {
+      font-size: 0.8rem;
+    }
+    .copy-row code {
+      flex: 1;
+      word-break: break-all;
+      background: #f7f4ec;
+      padding: 0.35rem 0.45rem;
+      border-radius: 4px;
+    }
+    .copy-row .label { width: 8.2rem; font-weight: 600; flex: none; }
+    .tracking-status { margin: 0.7rem 0 0; font-size: 0.9rem; }
+    .tracking-error {
+      color: #6b4e00;
+      background: #fff6df;
+      border-left: 3px solid var(--gold);
+      padding: 0.4rem 0.5rem;
+      margin-top: 0.6rem;
+    }
+    details.traccar { margin-top: 0.8rem; }
+    details.traccar summary { cursor: pointer; font-weight: 600; }
     #signatureCanvas {
       border: 1px solid #ccc;
       border-radius: 4px;
@@ -311,6 +338,47 @@
         <div class="full"><label>Emergency / sat phone / EPIRB details</label><textarea name="emergency"></textarea></div>
       </div>
 
+      <h2>Vehicle Tracking (Optional)</h2>
+      <p class="note" style="margin-top:0;">Share a live position with AORA staff, and optionally with someone who has a private link. Tracking is sent every 15 minutes while this page is open. The journey plan still works if tracking is switched off or the service cannot be reached.</p>
+      <div class="tracking-box" id="trackingPanel">
+        <p id="trackingNotice" class="note" style="margin-top:0;" hidden></p>
+        <div>
+          <button type="button" id="retryStaff" class="secondary">Refresh staff list</button>
+        </div>
+        <p style="margin-top:0.7rem;"><strong>Who can see this tracking</strong></p>
+        <div id="staffList" class="checkbox-group"></div>
+        <p id="staffEmpty" class="note" style="margin-top:0.2rem;" hidden></p>
+        <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem; margin-top:0.6rem;">
+          <input type="checkbox" id="shareLinkToggle">
+          <span>Generate a private share link</span>
+        </label>
+        <p class="note" style="margin-top:0.2rem;">For family or an emergency contact. Anyone with the link can open the live map and the 15-minute track log. No login is required.</p>
+        <p id="viewerPending" class="note" style="margin-top:0.2rem;" hidden>These viewer changes are not live until you update who can see this.</p>
+        <div id="shareControls" hidden>
+          <div class="share-row">
+            <input id="shareUrlField" type="text" readonly aria-label="Private share link">
+            <button type="button" id="copyShare" class="secondary">Copy link</button>
+            <button type="button" id="rotateShare" class="secondary">Rotate link</button>
+            <button type="button" id="disableShare" class="secondary">Disable link</button>
+          </div>
+        </div>
+        <div class="tracking-actions">
+          <button type="button" id="startTracking">Start tracking</button>
+          <button type="button" id="stopTracking" class="secondary" hidden>Stop tracking</button>
+          <button type="button" id="updateViewers" class="secondary" hidden>Update who can see this</button>
+          <button type="button" id="sendPositionNow" class="secondary" hidden>Send position now</button>
+        </div>
+        <p id="trackingStatus" class="tracking-status">Tracking is off.</p>
+        <p id="trackingError" class="tracking-error" hidden></p>
+        <details id="traccarBox" class="traccar" hidden>
+          <summary>iPhone background tracking with Traccar Client</summary>
+          <p class="note">Install Traccar Client, then enter these details. The phone can keep sending a position every 15 minutes with the screen locked.</p>
+          <div class="copy-row"><span class="label">Server URL</span><code id="traccarUrl"></code><button type="button" class="secondary" id="copyTraccarUrl">Copy</button></div>
+          <div class="copy-row"><span class="label">Device identifier</span><code id="traccarDevice"></code><button type="button" class="secondary" id="copyTraccarDevice">Copy</button></div>
+          <div class="copy-row"><span class="label">Frequency</span><code id="traccarFrequency">900 seconds (15 minutes)</code><button type="button" class="secondary" id="copyTraccarFrequency">Copy</button></div>
+        </details>
+      </div>
+
       <h2>6. Signature</h2>
       <div class="signature-wrap">
         <label>Driver signature</label>
@@ -330,11 +398,13 @@
       Folder link: <a href="https://drive.google.com/drive/folders/10I40oedcy5igPmN2YfOqhruTCB94o8Ee" target="_blank">Open Journey Management folder</a><br>
       All fields are optional. Driver and vehicle details are stored only in this browser (localStorage). Odometer is never saved.<br>
       Road distances use OpenStreetMap routing (approximate; always confirm for remote or off-road legs).<br>
-      Driving time is the sum of the legs only. Breaks between legs are excluded. 24-hour periods start at Drive 1, not at midnight.
+      Driving time is the sum of the legs only. Breaks between legs are excluded. 24-hour periods start at Drive 1, not at midnight.<br>
+      Vehicle tracking is optional. An active session is stored only in this browser so it can be resumed after a reload, and it is removed when tracking is stopped.
     </p>
   </div>
 
   <script src="schedule.js"></script>
+  <script src="tracking.js"></script>
   <script src="pdf-plan.js"></script>
   <script>
     const jsPDF = window.jspdf?.jsPDF || window.jsPDF;
@@ -828,6 +898,7 @@
       loadDriverDetails();
       populateRegoDropdown();
       applySchedule();
+      initTracking();
     });
 
     document.getElementById('jmpForm').addEventListener('submit', (event) => event.preventDefault());
@@ -908,6 +979,383 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     });
 
+    let trackingSession = null;
+    let trackingStaff = [];
+    let staffLoaded = false;
+    let pingTimer = null;
+    let trackingBusy = false;
+
+    function currentLegs() {
+      return [...document.querySelectorAll('.leg')].map((leg) => ({
+        placeStart: leg.querySelector('.leg-start').value,
+        placeEnd: leg.querySelector('.leg-end').value
+      }));
+    }
+
+    function selectedViewers() {
+      return [...document.querySelectorAll('.staff-viewer:checked')].map((input) => ({
+        id: input.value,
+        name: input.dataset.name || ''
+      }));
+    }
+
+    function showTrackingError(message) {
+      const el = document.getElementById('trackingError');
+      if (!message) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+      }
+      el.hidden = false;
+      el.textContent = message;
+    }
+
+    function setNotice(message) {
+      const el = document.getElementById('trackingNotice');
+      el.hidden = !message;
+      el.textContent = message || '';
+    }
+
+    function formatLastSent(iso) {
+      if (!iso) return '';
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleString('en-AU');
+    }
+
+    function formatPosition(position) {
+      if (!position || !Number.isFinite(position.lat) || !Number.isFinite(position.lng)) return '';
+      const digits = { minimumFractionDigits: 5, maximumFractionDigits: 5 };
+      return `${position.lat.toLocaleString('en-AU', digits)}, ${position.lng.toLocaleString('en-AU', digits)}`;
+    }
+
+    function renderTracking() {
+      const active = Boolean(trackingSession);
+      document.getElementById('startTracking').hidden = active;
+      document.getElementById('stopTracking').hidden = !active;
+      document.getElementById('updateViewers').hidden = !active || !staffLoaded;
+      document.getElementById('sendPositionNow').hidden = !active;
+      document.getElementById('traccarBox').hidden = !active;
+      const status = document.getElementById('trackingStatus');
+      if (!active) {
+        status.textContent = 'Tracking is off.';
+        status.dataset.active = 'false';
+        status.dataset.pings = '0';
+        delete status.dataset.lat;
+        delete status.dataset.lng;
+        document.getElementById('shareControls').hidden = true;
+        document.getElementById('viewerPending').hidden = true;
+        return;
+      }
+      const minutes = Math.round((trackingSession.updateIntervalSec || 900) / 60);
+      const parts = [
+        `Tracking is on. A position is sent every ${minutes} minutes while this page is open.`,
+        `Positions sent: ${trackingSession.pingCount || 0}.`
+      ];
+      const sent = formatLastSent(trackingSession.lastPingAt);
+      if (sent) parts.push(`Last sent: ${sent}.`);
+      const where = formatPosition(trackingSession.lastPosition);
+      if (where) parts.push(`Last position: ${where}.`);
+      status.textContent = parts.join(' ');
+      status.dataset.active = 'true';
+      status.dataset.pings = String(trackingSession.pingCount || 0);
+      if (trackingSession.lastPosition) {
+        status.dataset.lat = String(trackingSession.lastPosition.lat);
+        status.dataset.lng = String(trackingSession.lastPosition.lng);
+      }
+      const shareOn = Boolean(trackingSession.shareActive && trackingSession.shareToken);
+      document.getElementById('shareControls').hidden = !shareOn;
+      document.getElementById('shareUrlField').value = shareOn ? AoraTracking.shareUrl(trackingSession.shareToken) : '';
+      const details = AoraTracking.traccarDetails(trackingSession.deviceToken);
+      document.getElementById('traccarUrl').textContent = details.serverUrl;
+      document.getElementById('traccarDevice').textContent = details.deviceId;
+      document.getElementById('traccarFrequency').textContent = details.frequencyLabel;
+      const selected = selectedViewers().map((person) => person.id).sort().join('|');
+      const saved = [...(trackingSession.viewerIds || [])].sort().join('|');
+      const shareMatches = document.getElementById('shareLinkToggle').checked === Boolean(trackingSession.shareActive);
+      document.getElementById('viewerPending').hidden = !staffLoaded || (selected === saved && shareMatches);
+    }
+
+    function renderStaffList() {
+      const list = document.getElementById('staffList');
+      const empty = document.getElementById('staffEmpty');
+      list.replaceChildren();
+      const savedIds = new Set((trackingSession && trackingSession.viewerIds) || []);
+      trackingStaff.forEach((person) => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'staff-viewer';
+        input.value = person.id;
+        input.dataset.name = person.name;
+        input.checked = savedIds.has(person.id);
+        input.addEventListener('change', renderTracking);
+        label.append(input, document.createTextNode(` ${person.name}`));
+        list.appendChild(label);
+      });
+      const known = new Set(trackingStaff.map((person) => person.id));
+      const extras = (trackingSession && trackingSession.viewerIds || [])
+        .map((id, index) => ({ id, name: (trackingSession.viewerNames || [])[index] || id }))
+        .filter((person) => !known.has(person.id));
+      extras.forEach((person) => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'staff-viewer';
+        input.value = person.id;
+        input.dataset.name = person.name;
+        input.checked = true;
+        input.addEventListener('change', renderTracking);
+        label.append(input, document.createTextNode(` ${person.name}`));
+        list.appendChild(label);
+      });
+      empty.hidden = trackingStaff.length > 0 || extras.length > 0;
+      if (!empty.hidden && staffLoaded) empty.textContent = 'No staff are available to select.';
+      renderTracking();
+    }
+
+    function persistTracking() {
+      if (trackingSession) AoraTracking.saveSession(localStorage, trackingSession);
+      else AoraTracking.clearSession(localStorage);
+    }
+
+    function clearPingTimer() {
+      if (pingTimer) clearInterval(pingTimer);
+      pingTimer = null;
+    }
+
+    function schedulePings() {
+      clearPingTimer();
+      if (!trackingSession) return;
+      pingTimer = setInterval(() => { sendCurrentPosition(); }, AoraTracking.intervalMs(trackingSession));
+    }
+
+    async function readBatteryPercent() {
+      if (!navigator.getBattery) return null;
+      try {
+        const battery = await navigator.getBattery();
+        if (!Number.isFinite(battery.level)) return null;
+        return Math.round(battery.level * 100);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function readCurrentPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject({ code: 0, message: 'This browser does not provide location. Use the Traccar Client details below.' });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 0
+        });
+      });
+    }
+
+    async function sendCurrentPosition() {
+      if (!trackingSession) return;
+      try {
+        const reading = await readCurrentPosition();
+        const battery = await readBatteryPercent();
+        const position = AoraTracking.positionFromGeolocation(reading, battery);
+        await AoraTracking.sendPosition(window.fetch, trackingSession, position);
+        trackingSession = AoraTracking.recordPing(trackingSession, position);
+        persistTracking();
+        showTrackingError('');
+        renderTracking();
+      } catch (err) {
+        if (err && (err.code === 1 || err.code === 2 || err.code === 3 || err.code === 0)) {
+          showTrackingError(err.code === 0 ? err.message : AoraTracking.gpsErrorMessage(err));
+          return;
+        }
+        showTrackingError(err && err.message ? err.message : 'The position could not be sent.');
+      }
+    }
+
+    async function loadStaff() {
+      try {
+        trackingStaff = await AoraTracking.fetchStaff(window.fetch);
+        staffLoaded = true;
+        setNotice('');
+        renderStaffList();
+      } catch (err) {
+        staffLoaded = false;
+        trackingStaff = [];
+        setNotice(err && err.message
+          ? err.message
+          : 'The staff list is unavailable. You can still complete and download the journey plan.');
+        renderStaffList();
+        const hasSavedViewers = trackingSession && trackingSession.viewerIds && trackingSession.viewerIds.length;
+        if (!hasSavedViewers) {
+          document.getElementById('staffEmpty').hidden = false;
+          document.getElementById('staffEmpty').textContent = 'The staff list could not be loaded.';
+        }
+      }
+    }
+
+    function viewersForRequest() {
+      if (staffLoaded || document.querySelector('.staff-viewer')) {
+        const people = selectedViewers();
+        return { viewerIds: people.map((person) => person.id), viewerNames: people.map((person) => person.name) };
+      }
+      return {
+        viewerIds: (trackingSession && trackingSession.viewerIds) || [],
+        viewerNames: (trackingSession && trackingSession.viewerNames) || []
+      };
+    }
+
+    async function startTracking() {
+      if (trackingBusy || trackingSession) return;
+      trackingBusy = true;
+      showTrackingError('');
+      const form = document.getElementById('jmpForm');
+      const people = viewersForRequest();
+      const shareLink = document.getElementById('shareLinkToggle').checked;
+      const payload = AoraTracking.buildStartPayload({
+        driverName: form.driverName.value,
+        vehicle: form.vehicle.value,
+        rego: form.rego.value,
+        purpose: form.purpose.value,
+        legs: currentLegs(),
+        viewerIds: people.viewerIds,
+        shareLink
+      });
+      try {
+        const response = await AoraTracking.startJourney(window.fetch, payload);
+        if (!response || !response.sessionId || !response.driverToken || !response.deviceToken) {
+          throw new Error('The tracking service did not return a session. The journey plan is unchanged.');
+        }
+        trackingSession = AoraTracking.sessionFromStart(response, {
+          viewerIds: people.viewerIds,
+          viewerNames: people.viewerNames,
+          shareLink
+        });
+        persistTracking();
+        renderStaffList();
+        schedulePings();
+        await sendCurrentPosition();
+      } catch (err) {
+        showTrackingError(err && err.message ? err.message : 'Tracking could not be started.');
+      } finally {
+        trackingBusy = false;
+      }
+    }
+
+    async function patchViewers({ shareLink, rotateShare }) {
+      if (!trackingSession || trackingBusy) return;
+      trackingBusy = true;
+      showTrackingError('');
+      const people = viewersForRequest();
+      const patch = AoraTracking.buildViewerPatch({
+        viewerIds: people.viewerIds,
+        shareLink,
+        rotateShare
+      });
+      try {
+        const response = await AoraTracking.updateJourney(window.fetch, trackingSession, patch);
+        trackingSession = AoraTracking.applyViewerUpdate(trackingSession, response, {
+          viewerIds: people.viewerIds,
+          viewerNames: people.viewerNames,
+          shareLink,
+          rotateShare
+        });
+        document.getElementById('shareLinkToggle').checked = Boolean(trackingSession.shareActive);
+        persistTracking();
+        renderStaffList();
+        if (rotateShare && !trackingSession.shareToken) {
+          showTrackingError('The old link was revoked. A replacement link was not returned, so turn the private link off and on again.');
+        }
+      } catch (err) {
+        showTrackingError(err && err.message ? err.message : 'The viewer list could not be updated.');
+        renderTracking();
+      } finally {
+        trackingBusy = false;
+      }
+    }
+
+    async function stopTracking() {
+      if (!trackingSession || trackingBusy) return;
+      trackingBusy = true;
+      showTrackingError('');
+      try {
+        await AoraTracking.endJourney(window.fetch, trackingSession);
+        clearPingTimer();
+        trackingSession = null;
+        persistTracking();
+        document.getElementById('shareLinkToggle').checked = false;
+        renderStaffList();
+      } catch (err) {
+        showTrackingError(err && err.message
+          ? `${err.message} Tracking is still on, so you can try stopping it again.`
+          : 'Tracking could not be stopped. It is still on.');
+      } finally {
+        trackingBusy = false;
+      }
+    }
+
+    async function copyValue(value, button) {
+      const original = button.textContent;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(value);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = value;
+          document.body.appendChild(field);
+          field.select();
+          document.execCommand('copy');
+          field.remove();
+        }
+        button.textContent = 'Copied';
+      } catch (err) {
+        button.textContent = 'Copy failed';
+      }
+      setTimeout(() => { button.textContent = original; }, 1500);
+    }
+
+    function initTracking() {
+      trackingSession = AoraTracking.loadSession(localStorage);
+      if (trackingSession) {
+        document.getElementById('shareLinkToggle').checked = Boolean(trackingSession.shareActive || trackingSession.shareLink);
+      }
+      document.getElementById('retryStaff').addEventListener('click', loadStaff);
+      document.getElementById('startTracking').addEventListener('click', startTracking);
+      document.getElementById('stopTracking').addEventListener('click', stopTracking);
+      document.getElementById('updateViewers').addEventListener('click', () => {
+        patchViewers({ shareLink: document.getElementById('shareLinkToggle').checked, rotateShare: false });
+      });
+      document.getElementById('sendPositionNow').addEventListener('click', sendCurrentPosition);
+      document.getElementById('shareLinkToggle').addEventListener('change', renderTracking);
+      document.getElementById('copyShare').addEventListener('click', () => {
+        copyValue(document.getElementById('shareUrlField').value, document.getElementById('copyShare'));
+      });
+      document.getElementById('rotateShare').addEventListener('click', () => {
+        patchViewers({ shareLink: true, rotateShare: true });
+      });
+      document.getElementById('disableShare').addEventListener('click', () => {
+        document.getElementById('shareLinkToggle').checked = false;
+        patchViewers({ shareLink: false, rotateShare: false });
+      });
+      document.getElementById('copyTraccarUrl').addEventListener('click', () => {
+        copyValue(document.getElementById('traccarUrl').textContent, document.getElementById('copyTraccarUrl'));
+      });
+      document.getElementById('copyTraccarDevice').addEventListener('click', () => {
+        copyValue(document.getElementById('traccarDevice').textContent, document.getElementById('copyTraccarDevice'));
+      });
+      document.getElementById('copyTraccarFrequency').addEventListener('click', () => {
+        copyValue('900', document.getElementById('copyTraccarFrequency'));
+      });
+      renderTracking();
+      if (trackingSession) {
+        schedulePings();
+        sendCurrentPosition();
+      }
+      loadStaff();
+    }
+
     document.getElementById('generate').addEventListener('click', () => {
       try {
         if (!jsPDF) throw new Error('PDF library not loaded');
@@ -961,7 +1409,8 @@
           checkins: data.checkins,
           emergency: data.emergency,
           signatureDataUrl,
-          summary
+          summary,
+          tracking: AoraTracking.trackingSummaryForPdf(trackingSession)
         });
 
         const filename = `JMP_${(data.driverName || 'Driver').replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
